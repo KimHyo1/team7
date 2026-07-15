@@ -9,7 +9,9 @@
           placeholder="예: 금오산 주변 산책 + 맛집 + 저녁 경치"
           class="prompt-input"
         />
-        <button class="btn-primary" @click="applySampleRoute">여행코스 불러오기</button>
+        <button class="btn-primary" @click="applySampleRoute">
+          여행코스 불러오기
+        </button>
       </div>
     </div>
 
@@ -23,105 +25,272 @@
           :data-phase="scenePhase"
           :style="{ '--drive-speed': driveSpeed }"
         >
-            <!-- 배경 레이어 -->
-            <div class="sky"></div>
-            <div class="sun"></div>
-            <div class="mountains"></div>
-            <div class="horizon-zone">
-              <div class="ground-plane">
-                <div class="road-strip">
-                  <div class="center-dash"></div>
-                </div>
+          <!-- 배경 레이어 -->
+          <div class="sky"></div>
+          <div class="sun"></div>
+          <div class="mountains"></div>
+          <div class="horizon-zone">
+            <div class="ground-plane">
+              <div class="road-strip">
+                <div class="center-dash"></div>
               </div>
-            </div>
-
-            <svg class="tree tree-l" style="animation-delay: -0.4s" viewBox="0 0 44 60" aria-hidden="true"><rect x="19" y="42" width="6" height="16" fill="#6b4a32"/><polygon points="22,2 40,30 4,30" fill="#2f6b3d"/><polygon points="22,16 42,46 2,46" fill="#3a7d49"/></svg>
-            <svg class="tree tree-l" style="animation-delay: -1.5s" viewBox="0 0 44 60" aria-hidden="true"><rect x="19" y="42" width="6" height="16" fill="#6b4a32"/><polygon points="22,2 40,30 4,30" fill="#2f6b3d"/><polygon points="22,16 42,46 2,46" fill="#3a7d49"/></svg>
-            <svg class="tree tree-l" style="animation-delay: -2.6s" viewBox="0 0 44 60" aria-hidden="true"><rect x="19" y="42" width="6" height="16" fill="#6b4a32"/><polygon points="22,2 40,30 4,30" fill="#2f6b3d"/><polygon points="22,16 42,46 2,46" fill="#3a7d49"/></svg>
-            <svg class="tree tree-r" style="animation-delay: -1.0s" viewBox="0 0 44 60" aria-hidden="true"><rect x="19" y="42" width="6" height="16" fill="#6b4a32"/><polygon points="22,2 40,30 4,30" fill="#2f6b3d"/><polygon points="22,16 42,46 2,46" fill="#3a7d49"/></svg>
-            <svg class="tree tree-r" style="animation-delay: -2.1s" viewBox="0 0 44 60" aria-hidden="true"><rect x="19" y="42" width="6" height="16" fill="#6b4a32"/><polygon points="22,2 40,30 4,30" fill="#2f6b3d"/><polygon points="22,16 42,46 2,46" fill="#3a7d49"/></svg>
-            <svg class="tree tree-r" style="animation-delay: -3.1s" viewBox="0 0 44 60" aria-hidden="true"><rect x="19" y="42" width="6" height="16" fill="#6b4a32"/><polygon points="22,2 40,30 4,30" fill="#2f6b3d"/><polygon points="22,16 42,46 2,46" fill="#3a7d49"/></svg>
-            <!-- 차량(뒤에서 보는 뒷모습, SVG로 구성) -->
-            <div class="vehicle-static" aria-hidden="true">
-              <svg class="car-svg" width="160" height="82" viewBox="0 0 170 86" aria-hidden="true">
-                <rect x="18" y="18" width="134" height="52" rx="16" fill="#26313f"/>
-                <rect x="24" y="6" width="122" height="34" rx="14" fill="#1c2530"/>
-                <rect x="34" y="11" width="102" height="20" rx="8" fill="#5d7ea0"/>
-                <rect x="34" y="11" width="102" height="8" rx="4" fill="#7fa2c4"/>
-                <rect x="24" y="52" width="26" height="11" rx="4" fill="#e24b4a"/>
-                <rect x="120" y="52" width="26" height="11" rx="4" fill="#e24b4a"/>
-                <rect x="62" y="54" width="46" height="14" rx="3" fill="#f5f2e8"/>
-                <text x="85" y="65" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#26313f">GUMI 7</text>
-                <rect x="18" y="66" width="134" height="8" rx="4" fill="#141b24"/>
-                <rect x="26" y="70" width="24" height="14" rx="6" fill="#0c1117"/>
-                <rect x="120" y="70" width="24" height="14" rx="6" fill="#0c1117"/>
-              </svg>
-              <div class="car-shadow"></div>
-            </div>
-
-            <!-- 상단 HUD -->
-            <div class="drive-hud hud-top">
-              <div class="hud-left">
-                <span>다음 목적지</span>
-                <strong>{{ currentPlace?.name || '목적지 없음' }}</strong>
-              </div>
-              <div class="hud-right">
-                <span class="status-dot" :class="{ active: isPlaying }"></span>
-                {{ drivingStatus }} · {{ playProgress }}
-              </div>
-              <div class="hud-stats">
-                <span class="stat">😊 {{ happiness }}<em v-if="statDelta.h" :class="statDelta.h > 0 ? 'up' : 'down'">{{ statDelta.h > 0 ? '+' : '' }}{{ statDelta.h }}</em></span>
-                <span class="stat">😴 {{ fatigue }}<em v-if="statDelta.f" :class="statDelta.f < 0 ? 'up' : 'down'">{{ statDelta.f > 0 ? '+' : '' }}{{ statDelta.f }}</em></span>
-                <span class="stat">💰 {{ remainingBudget.toLocaleString() }}<em v-if="statDelta.m" :class="statDelta.m > 0 ? 'up' : 'down'">{{ statDelta.m > 0 ? '+' : '' }}{{ statDelta.m.toLocaleString() }}</em></span>
-              </div>
-            </div>
-
-            <!-- 하단 진행률 HUD -->
-            <div class="drive-hud hud-bottom">
-              <div class="progress-meta">
-                <div class="start-name">{{ startName }}</div>
-                <div class="dest-name">{{ destName }}</div>
-              </div>
-              <div class="drive-progress">
-                <div class="progress-inner" :style="{ width: drivingProgressPercent + '%' }"></div>
-              </div>
-            </div>
-
-            <div v-if="eventOpen && activeEvent" class="event-overlay">
-              <div class="event-card">
-                <h3>{{ activeEvent.title }}</h3>
-                <p>{{ activeEvent.desc }}</p>
-                <div class="event-actions">
-                  <button
-                    v-for="c in activeEvent.choices"
-                    :key="c.label"
-                    class="event-btn"
-                    @click="chooseEvent(c)"
-                  >
-                    {{ c.label }}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class="photo-spot" :class="{ on: photoOpen }">
-              <h4>📸 포토 스팟 발견!</h4>
-              <p>마커가 초록 구간일 때 촬영하세요</p>
-              <div class="photo-bar">
-                <div class="photo-zone"></div>
-                <div class="photo-mark" :style="{ left: 'calc(' + photoMarkerX + '% - 3px)' }"></div>
-              </div>
-              <div class="photo-foot">
-                <span class="photo-res">{{ photoResult }}</span>
-                <button class="event-btn" @click="shootPhoto">촬영</button>
-              </div>
-            </div>
-
-            <div class="luna-bubble" :class="{ on: lunaVisible }">
-              <div class="luna-avatar">루</div>
-              <div class="luna-text">{{ lunaText }}</div>
             </div>
           </div>
+
+          <svg
+            class="tree tree-l"
+            style="animation-delay: -0.4s"
+            viewBox="0 0 44 60"
+            aria-hidden="true"
+          >
+            <rect x="19" y="42" width="6" height="16" fill="#6b4a32" />
+            <polygon points="22,2 40,30 4,30" fill="#2f6b3d" />
+            <polygon points="22,16 42,46 2,46" fill="#3a7d49" />
+          </svg>
+          <svg
+            class="tree tree-l"
+            style="animation-delay: -1.5s"
+            viewBox="0 0 44 60"
+            aria-hidden="true"
+          >
+            <rect x="19" y="42" width="6" height="16" fill="#6b4a32" />
+            <polygon points="22,2 40,30 4,30" fill="#2f6b3d" />
+            <polygon points="22,16 42,46 2,46" fill="#3a7d49" />
+          </svg>
+          <svg
+            class="tree tree-l"
+            style="animation-delay: -2.6s"
+            viewBox="0 0 44 60"
+            aria-hidden="true"
+          >
+            <rect x="19" y="42" width="6" height="16" fill="#6b4a32" />
+            <polygon points="22,2 40,30 4,30" fill="#2f6b3d" />
+            <polygon points="22,16 42,46 2,46" fill="#3a7d49" />
+          </svg>
+          <svg
+            class="tree tree-r"
+            style="animation-delay: -1s"
+            viewBox="0 0 44 60"
+            aria-hidden="true"
+          >
+            <rect x="19" y="42" width="6" height="16" fill="#6b4a32" />
+            <polygon points="22,2 40,30 4,30" fill="#2f6b3d" />
+            <polygon points="22,16 42,46 2,46" fill="#3a7d49" />
+          </svg>
+          <svg
+            class="tree tree-r"
+            style="animation-delay: -2.1s"
+            viewBox="0 0 44 60"
+            aria-hidden="true"
+          >
+            <rect x="19" y="42" width="6" height="16" fill="#6b4a32" />
+            <polygon points="22,2 40,30 4,30" fill="#2f6b3d" />
+            <polygon points="22,16 42,46 2,46" fill="#3a7d49" />
+          </svg>
+          <svg
+            class="tree tree-r"
+            style="animation-delay: -3.1s"
+            viewBox="0 0 44 60"
+            aria-hidden="true"
+          >
+            <rect x="19" y="42" width="6" height="16" fill="#6b4a32" />
+            <polygon points="22,2 40,30 4,30" fill="#2f6b3d" />
+            <polygon points="22,16 42,46 2,46" fill="#3a7d49" />
+          </svg>
+          <!-- 차량(뒤에서 보는 뒷모습, SVG로 구성) -->
+          <div class="vehicle-static" aria-hidden="true">
+            <svg
+              class="car-svg"
+              width="160"
+              height="82"
+              viewBox="0 0 170 86"
+              aria-hidden="true"
+            >
+              <rect
+                x="18"
+                y="18"
+                width="134"
+                height="52"
+                rx="16"
+                fill="#26313f"
+              />
+              <rect
+                x="24"
+                y="6"
+                width="122"
+                height="34"
+                rx="14"
+                fill="#1c2530"
+              />
+              <rect
+                x="34"
+                y="11"
+                width="102"
+                height="20"
+                rx="8"
+                fill="#5d7ea0"
+              />
+              <rect
+                x="34"
+                y="11"
+                width="102"
+                height="8"
+                rx="4"
+                fill="#7fa2c4"
+              />
+              <rect
+                x="24"
+                y="52"
+                width="26"
+                height="11"
+                rx="4"
+                fill="#e24b4a"
+              />
+              <rect
+                x="120"
+                y="52"
+                width="26"
+                height="11"
+                rx="4"
+                fill="#e24b4a"
+              />
+              <rect
+                x="62"
+                y="54"
+                width="46"
+                height="14"
+                rx="3"
+                fill="#f5f2e8"
+              />
+              <text
+                x="85"
+                y="65"
+                text-anchor="middle"
+                font-size="10"
+                font-family="sans-serif"
+                fill="#26313f"
+              >
+                GUMI 7
+              </text>
+              <rect
+                x="18"
+                y="66"
+                width="134"
+                height="8"
+                rx="4"
+                fill="#141b24"
+              />
+              <rect
+                x="26"
+                y="70"
+                width="24"
+                height="14"
+                rx="6"
+                fill="#0c1117"
+              />
+              <rect
+                x="120"
+                y="70"
+                width="24"
+                height="14"
+                rx="6"
+                fill="#0c1117"
+              />
+            </svg>
+            <div class="car-shadow"></div>
+          </div>
+
+          <!-- 상단 HUD -->
+          <div class="drive-hud hud-top">
+            <div class="hud-left">
+              <span>다음 목적지</span>
+              <strong>{{ currentPlace?.name || "목적지 없음" }}</strong>
+            </div>
+            <div class="hud-right">
+              <span class="status-dot" :class="{ active: isPlaying }"></span>
+              {{ drivingStatus }} · {{ playProgress }}
+            </div>
+            <div class="hud-stats">
+              <span class="stat"
+                >😊 {{ happiness
+                }}<em
+                  v-if="statDelta.h"
+                  :class="statDelta.h > 0 ? 'up' : 'down'"
+                  >{{ statDelta.h > 0 ? "+" : "" }}{{ statDelta.h }}</em
+                ></span
+              >
+              <span class="stat"
+                >😴 {{ fatigue
+                }}<em
+                  v-if="statDelta.f"
+                  :class="statDelta.f < 0 ? 'up' : 'down'"
+                  >{{ statDelta.f > 0 ? "+" : "" }}{{ statDelta.f }}</em
+                ></span
+              >
+              <span class="stat"
+                >💰 {{ remainingBudget.toLocaleString()
+                }}<em
+                  v-if="statDelta.m"
+                  :class="statDelta.m > 0 ? 'up' : 'down'"
+                  >{{ statDelta.m > 0 ? "+" : ""
+                  }}{{ statDelta.m.toLocaleString() }}</em
+                ></span
+              >
+            </div>
+          </div>
+
+          <!-- 하단 진행률 HUD -->
+          <div class="drive-hud hud-bottom">
+            <div class="progress-meta">
+              <div class="start-name">{{ startName }}</div>
+              <div class="dest-name">{{ destName }}</div>
+            </div>
+            <div class="drive-progress">
+              <div
+                class="progress-inner"
+                :style="{ width: drivingProgressPercent + '%' }"
+              ></div>
+            </div>
+          </div>
+
+          <div v-if="eventOpen && activeEvent" class="event-overlay">
+            <div class="event-card">
+              <h3>{{ activeEvent.title }}</h3>
+              <p>{{ activeEvent.desc }}</p>
+              <div class="event-actions">
+                <button
+                  v-for="c in activeEvent.choices"
+                  :key="c.label"
+                  class="event-btn"
+                  @click="chooseEvent(c)"
+                >
+                  {{ c.label }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="photo-spot" :class="{ on: photoOpen }">
+            <h4>📸 포토 스팟 발견!</h4>
+            <p>마커가 초록 구간일 때 촬영하세요</p>
+            <div class="photo-bar">
+              <div class="photo-zone"></div>
+              <div
+                class="photo-mark"
+                :style="{ left: 'calc(' + photoMarkerX + '% - 3px)' }"
+              ></div>
+            </div>
+            <div class="photo-foot">
+              <span class="photo-res">{{ photoResult }}</span>
+              <button class="event-btn" @click="shootPhoto">촬영</button>
+            </div>
+          </div>
+
+          <div class="luna-bubble" :class="{ on: lunaVisible }">
+            <div class="luna-avatar">루</div>
+            <div class="luna-text">{{ lunaText }}</div>
+          </div>
+        </div>
       </section>
 
       <!-- 오른쪽: 미니맵 + 정보(컨트롤) 패널 -->
@@ -154,30 +323,19 @@
             </li>
           </ul>
 
-          <div class="route-actions controls">
-            <button class="btn-secondary" @click="prevStep">이전</button>
-            <button class="btn-secondary" @click="nextStep">다음</button>
-          </div>
-
-          <div class="route-actions controls">
-            <button class="btn-secondary" @click="togglePlay">
-              {{ isPlaying ? '일시정지' : '재생' }}
+          <div class="trip-cta">
+            <button
+              v-if="!isPlaying"
+              class="start-trip-btn"
+              :disabled="selectedPlaces.length === 0"
+              @click="togglePlay"
+            >
+              여행 시작하기
             </button>
-            <label class="speed-label">속도</label>
-            <select v-model="speed" class="speed-select">
-              <option :value="0.5">0.5x</option>
-              <option :value="1">1x</option>
-              <option :value="2">2x</option>
-            </select>
-            <button class="btn-secondary" @click="stopPlay">정지</button>
+            <button v-else class="stop-trip-btn" @click="stopPlay">
+              여행 중단
+            </button>
           </div>
-
-          <div class="route-actions controls">
-            <button class="btn-secondary" @click="startSimulation">시뮬레이션 시작</button>
-            <button class="btn-secondary" @click="advanceSimulation">다음 단계</button>
-          </div>
-
-          <button class="btn-secondary full" @click="resetSimulation">시뮬레이션 초기화</button>
 
           <div class="simulation-box" v-if="simulationLog.length > 0">
             <h4>여행 로그</h4>
@@ -191,46 +349,46 @@
       </aside>
     </div>
 
-    <div class="course-list-block">
-      <h3>여행코스 후보</h3>
-      <div class="course-grid">
+    <div class="picker-block">
+      <div class="picker-head">
+        <h3>오늘 어디로 떠날까요?</h3>
+        <button class="luna-rec-btn" @click="recommendCourse">
+          <span class="luna-rec-av">루</span> 루나가 코스 추천
+        </button>
+      </div>
+      <div class="picker-filter">
+        <button
+          v-for="cat in CATEGORIES"
+          :key="cat"
+          class="filter-chip"
+          :class="{ on: activeCategory === cat }"
+          @click="activeCategory = cat"
+        >
+          {{ cat }}
+        </button>
+      </div>
+      <div class="picker-grid">
         <article
-          v-for="place in travelCourseItems.slice(0, 8)"
+          v-for="place in filteredCandidates.slice(0, 24)"
           :key="place.id"
-          class="course-card"
-          :class="{ active: isSelected(place.id) }"
+          class="pick-card"
+          :class="{ sel: isSelected(place.id) }"
           @click="toggleCourse(place.id)"
         >
-          <strong>{{ place.name }}</strong>
-          <p>{{ place.address || '주소 없음' }}</p>
-        </article>
-      </div>
-    </div>
-
-    <div class="course-list-block">
-      <h3>관광지 후보</h3>
-      <div class="course-grid">
-        <article
-          v-for="place in attractionItems.slice(0, 8)"
-          :key="place.id"
-          class="course-card"
-        >
-          <strong>{{ place.name }}</strong>
-          <p>{{ place.address || '주소 없음' }}</p>
-        </article>
-      </div>
-    </div>
-
-    <div class="course-list-block">
-      <h3>축제 후보</h3>
-      <div class="course-grid">
-        <article
-          v-for="festival in festivalItems.slice(0, 8)"
-          :key="festival.id"
-          class="course-card"
-        >
-          <strong>{{ festival.name }}</strong>
-          <p>{{ festival.address || '주소 없음' }}</p>
+          <div v-if="isSelected(place.id)" class="pick-order">
+            {{ selectionOrder(place.id) }}
+          </div>
+          <div class="pick-thumb">
+            <img v-if="place.image" :src="place.image" alt="" loading="lazy" />
+            <div v-else class="pick-noimg">이미지 없음</div>
+          </div>
+          <div class="pick-body">
+            <p class="pick-name">{{ place.name }}</p>
+            <p class="pick-addr">{{ place.address || "주소 없음" }}</p>
+            <span class="pick-cat" :class="'cat-' + place.category">{{
+              place.category
+            }}</span>
+          </div>
         </article>
       </div>
     </div>
@@ -238,11 +396,16 @@
     <!-- 도착 시 표시되는 간단한 정보 모달 -->
     <div v-if="arrivalShown" class="dogam-overlay">
       <div class="dogam-card-wrap">
-        <h3 class="dogam-title">{{ arrivalInfo.isNew ? '새로운 장소 발견!' : '다시 방문했어요' }}</h3>
+        <h3 class="dogam-title">
+          {{ arrivalInfo.isNew ? "새로운 장소 발견!" : "다시 방문했어요" }}
+        </h3>
         <div class="dogam-flip" :class="{ revealed: cardRevealed }">
           <div class="dogam-inner">
             <div class="dogam-face dogam-back">?</div>
-            <div class="dogam-face dogam-front" :class="'rarity-' + arrivalInfo.rarity">
+            <div
+              class="dogam-face dogam-front"
+              :class="'rarity-' + arrivalInfo.rarity"
+            >
               <div class="dogam-img">
                 <img v-if="arrivalInfo.image" :src="arrivalInfo.image" alt="" />
                 <div v-else class="dogam-noimg">이미지 없음</div>
@@ -255,8 +418,12 @@
           </div>
         </div>
         <div class="dogam-actions">
-          <button class="btn-primary" @click="closeArrivalAndContinue">계속 이동</button>
-          <button class="btn-secondary" @click="closeArrivalSilently">닫기</button>
+          <button class="btn-primary" @click="closeArrivalAndContinue">
+            계속 이동
+          </button>
+          <button class="btn-secondary" @click="closeArrivalSilently">
+            닫기
+          </button>
         </div>
       </div>
     </div>
@@ -264,477 +431,616 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import travelCourseJson from '../data/구미_경북권_여행코스.json'
-import attractionJson from '../data/구미_경북권_관광지.json'
-import festivalJson from '../data/구미_경북권_축제공연행사.json'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
+import { useGameState } from "../game/useGameState.js";
+import travelCourseJson from "../data/구미_경북권_여행코스.json";
+import attractionJson from "../data/구미_경북권_관광지.json";
+import festivalJson from "../data/구미_경북권_축제공연행사.json";
+import foodJson from "../data/구미_경북권_음식점.json";
+import cultureJson from "../data/구미_경북권_문화시설.json";
+import lodgingJson from "../data/구미_경북권_숙박.json";
+import shoppingJson from "../data/구미_경북권_쇼핑.json";
 
-const promptText = ref('')
-const currentIndex = ref(0)
-const selectedIds = ref([])
-const loadError = ref('')
-const mapElement = ref(null)
-const kakaoMap = ref(null)
-const markers = ref([])
-const polyline = ref(null)
-const mapReady = ref(false)
+const promptText = ref("");
+const currentIndex = ref(0);
+const selectedIds = ref([]);
+const loadError = ref("");
+const mapElement = ref(null);
+const kakaoMap = ref(null);
+const markers = ref([]);
+const polyline = ref(null);
+const mapReady = ref(false);
 
-const isSimulating = ref(false)
-const currentPhase = ref('오전')
-const remainingBudget = ref(50000)
-const happiness = ref(60)
-const fatigue = ref(20)
-const statDelta = ref({ h: 0, f: 0, m: 0, key: 0 })
+const isSimulating = ref(false);
+const currentPhase = ref("오전");
+const remainingBudget = ref(50000);
+const happiness = ref(60);
+const fatigue = ref(20);
+const statDelta = ref({ h: 0, f: 0, m: 0, key: 0 });
 
 function applyStats({ h = 0, f = 0, m = 0 }) {
-  happiness.value = Math.max(0, Math.min(100, happiness.value + h))
-  fatigue.value = Math.max(0, Math.min(100, fatigue.value + f))
-  remainingBudget.value += m
-  statDelta.value = { h, f, m, key: Date.now() }
+  happiness.value = Math.max(0, Math.min(100, happiness.value + h));
+  fatigue.value = Math.max(0, Math.min(100, fatigue.value + f));
+  remainingBudget.value += m;
+  statDelta.value = { h, f, m, key: Date.now() };
   setTimeout(() => {
     if (statDelta.value.key && Date.now() - statDelta.value.key >= 1400) {
-      statDelta.value = { h: 0, f: 0, m: 0, key: 0 }
+      statDelta.value = { h: 0, f: 0, m: 0, key: 0 };
     }
-  }, 1500)
+  }, 1500);
 }
-const simulationLog = ref([])
+const simulationLog = ref([]);
 
 // --- animation & route control refs ---
-const movingMarker = ref(null)
-const isPlaying = ref(false)
-const speed = ref(1) // 0.5 | 1 | 2
-const pauseResolveRef = { v: null } // holder for pause resume
-const kakaoRestKey = import.meta.env.VITE_KAKAO_REST_KEY || ''
-const routeCache = new Map()
-let lastRenderToken = 0
-let playbackToken = 0
+const movingMarker = ref(null);
+const isPlaying = ref(false);
+const speed = ref(1); // 0.5 | 1 | 2
+const pauseResolveRef = { v: null }; // holder for pause resume
+const kakaoRestKey = import.meta.env.VITE_KAKAO_REST_KEY || "";
+const routeCache = new Map();
+let lastRenderToken = 0;
+let playbackToken = 0;
+const { discover } = useGameState();
 
 // scale: how many milliseconds per simulated minute (adjust for demo speed)
-const SIM_MS_PER_MIN = 800
+const SIM_MS_PER_MIN = 800;
+const DRIVE_ZOOM_LEVEL = 5; // 이동 중 확대 레벨(약 150m 반경)
 
 // --- start + arrival UI ---
-const startPlaceId = ref(null)
-const tempStartPlace = ref(null) // if user uses map-center start
-const DOGAM_KEY = 'localhub-dogam'
-const dogamIds = ref(JSON.parse(localStorage.getItem(DOGAM_KEY) || '[]'))
-const cardRevealed = ref(false)
-const arrivalInfo = ref({ name: '', description: '', image: '' })
-const arrivalShown = ref(false)
-const arrivalResolveRef = { v: null }
+const startPlaceId = ref(null);
+const tempStartPlace = ref(null); // if user uses map-center start
+const DOGAM_KEY = "localhub-dogam";
+const dogamIds = ref(JSON.parse(localStorage.getItem(DOGAM_KEY) || "[]"));
+const cardRevealed = ref(false);
+const arrivalInfo = ref({ name: "", description: "", image: "" });
+const arrivalShown = ref(false);
+const arrivalResolveRef = { v: null };
 
-const lunaText = ref('')
-const lunaVisible = ref(false)
-let lunaTimer = null
+const lunaText = ref("");
+const lunaVisible = ref(false);
+let lunaTimer = null;
 
 function showLuna(text) {
-  lunaText.value = text
-  lunaVisible.value = true
-  if (lunaTimer) clearTimeout(lunaTimer)
-  lunaTimer = setTimeout(() => { lunaVisible.value = false }, 3200)
+  lunaText.value = text;
+  lunaVisible.value = true;
+  if (lunaTimer) clearTimeout(lunaTimer);
+  lunaTimer = setTimeout(() => {
+    lunaVisible.value = false;
+  }, 3200);
 }
 
-const photoOpen = ref(false)
-const photoResult = ref('')
-const photoMarkerX = ref(0)
-let photoTimer = null
-let photoRaf = null
-let photoStart = 0
+const photoOpen = ref(false);
+const photoResult = ref("");
+const photoMarkerX = ref(0);
+let photoTimer = null;
+let photoRaf = null;
+let photoStart = 0;
 
 function openPhotoSpot() {
-  photoOpen.value = true
-  photoResult.value = ''
-  photoStart = performance.now()
+  photoOpen.value = true;
+  photoResult.value = "";
+  photoStart = performance.now();
   const move = (now) => {
-    if (!photoOpen.value) return
-    photoMarkerX.value = (Math.sin((now - photoStart) / 300) + 1) / 2 * 100
-    photoRaf = requestAnimationFrame(move)
-  }
-  photoRaf = requestAnimationFrame(move)
+    if (!photoOpen.value) return;
+    photoMarkerX.value = ((Math.sin((now - photoStart) / 300) + 1) / 2) * 100;
+    photoRaf = requestAnimationFrame(move);
+  };
+  photoRaf = requestAnimationFrame(move);
   photoTimer = setTimeout(() => {
-    if (photoOpen.value && !photoResult.value) endPhoto('놓쳤어요...', 0)
-  }, 5000)
+    if (photoOpen.value && !photoResult.value) endPhoto("놓쳤어요...", 0);
+  }, 5000);
 }
 
 function endPhoto(msg, gain) {
-  photoResult.value = msg
-  if (photoRaf) cancelAnimationFrame(photoRaf)
-  if (photoTimer) clearTimeout(photoTimer)
-  if (gain > 0) applyStats({ h: gain, f: 0, m: 0 })
-  setTimeout(() => { photoOpen.value = false }, 1300)
+  photoResult.value = msg;
+  if (photoRaf) cancelAnimationFrame(photoRaf);
+  if (photoTimer) clearTimeout(photoTimer);
+  if (gain > 0) applyStats({ h: gain, f: 0, m: 0 });
+  setTimeout(() => {
+    photoOpen.value = false;
+  }, 1300);
 }
 
 function shootPhoto() {
-  if (!photoOpen.value || photoResult.value) return
-  const d = Math.abs(photoMarkerX.value - 50)
-  if (d < 8) endPhoto('인생샷! 행복 +10', 10)
-  else if (d < 16) endPhoto('잘 나왔어요! 행복 +5', 5)
-  else endPhoto('흔들렸어요...', 0)
+  if (!photoOpen.value || photoResult.value) return;
+  const d = Math.abs(photoMarkerX.value - 50);
+  if (d < 8) endPhoto("인생샷! 행복 +10", 10);
+  else if (d < 16) endPhoto("잘 나왔어요! 행복 +5", 5);
+  else endPhoto("흔들렸어요...", 0);
 }
 
 const RANDOM_EVENTS = [
   {
-    title: '우연한 만남',
-    desc: '길가에서 지역 음악가가 버스킹 중이에요. 잠시 감상해볼까요?',
+    title: "우연한 만남",
+    desc: "길가에서 지역 음악가가 버스킹 중이에요. 잠시 감상해볼까요?",
     choices: [
-      { label: '잠시 감상한다', h: 15, f: -5, m: -3000, log: '버스킹 감상 (행복 +15)' },
-      { label: '지나친다', h: 0, f: 0, m: 0, log: '버스킹을 지나쳤다' },
+      {
+        label: "잠시 감상한다",
+        h: 15,
+        f: -5,
+        m: -3000,
+        log: "버스킹 감상 (행복 +15)",
+      },
+      { label: "지나친다", h: 0, f: 0, m: 0, log: "버스킹을 지나쳤다" },
     ],
   },
   {
-    title: '길거리 간식 발견',
-    desc: '고소한 냄새가 나는 간식 트럭이 보여요.',
+    title: "길거리 간식 발견",
+    desc: "고소한 냄새가 나는 간식 트럭이 보여요.",
     choices: [
-      { label: '사 먹는다', h: 8, f: -3, m: -5000, log: '간식 타임 (행복 +8)' },
-      { label: '참는다', h: 0, f: 0, m: 0, log: '간식을 참았다' },
+      { label: "사 먹는다", h: 8, f: -3, m: -5000, log: "간식 타임 (행복 +8)" },
+      { label: "참는다", h: 0, f: 0, m: 0, log: "간식을 참았다" },
     ],
   },
-]
-const eventOpen = ref(false)
-const activeEvent = ref(null)
-let eventTimer = null
+];
+const eventOpen = ref(false);
+const activeEvent = ref(null);
+let eventTimer = null;
 
 function chooseEvent(choice) {
-  applyStats({ h: choice.h, f: choice.f, m: choice.m })
-  simulationLog.value.push(choice.log)
-  eventOpen.value = false
-  activeEvent.value = null
-  isPlaying.value = true
+  applyStats({ h: choice.h, f: choice.f, m: choice.m });
+  simulationLog.value.push(choice.log);
+  eventOpen.value = false;
+  activeEvent.value = null;
+  isPlaying.value = true;
   if (pauseResolveRef.v) {
-    const resume = pauseResolveRef.v
-    pauseResolveRef.v = null
-    resume()
+    const resume = pauseResolveRef.v;
+    pauseResolveRef.v = null;
+    resume();
   }
-  showLuna(choice.h > 0 ? '좋은 선택이야!' : '아쉽지만 갈 길이 머니까!')
+  showLuna(choice.h > 0 ? "좋은 선택이야!" : "아쉽지만 갈 길이 머니까!");
 }
 
 function getRarity(place) {
-  if (place.image && place.typeId === '12') return 'SSR'
-  if (place.image) return 'SR'
-  return 'R'
+  if (place.image && place.typeId === "12") return "SSR";
+  if (place.image) return "SR";
+  return "R";
 }
 
 function registerDogam(place) {
-  const isNew = !dogamIds.value.includes(place.id)
+  const isNew = !dogamIds.value.includes(place.id);
   if (isNew) {
-    dogamIds.value = [...dogamIds.value, place.id]
-    localStorage.setItem(DOGAM_KEY, JSON.stringify(dogamIds.value))
+    dogamIds.value = [...dogamIds.value, place.id];
+    localStorage.setItem(DOGAM_KEY, JSON.stringify(dogamIds.value));
   }
-  return isNew
+  return isNew;
+}
+
+function categoryOf(typeId) {
+  const map = {
+    12: "관광지",
+    39: "음식점",
+    14: "문화시설",
+    32: "숙박",
+    38: "쇼핑",
+    15: "축제",
+  };
+  return map[String(typeId)] || "기타";
 }
 
 function normalizePlace(item) {
-  const lat = Number(item.mapy)
-  const lng = Number(item.mapx)
+  const lat = Number(item.mapy);
+  const lng = Number(item.mapx);
 
   return {
     id: item.contentid,
     name: item.title,
-    address: item.addr1 || '',
+    address: item.addr1 || "",
     lat,
     lng,
-    image: item.firstimage || '',
+    image: item.firstimage || "",
     typeId: item.contenttypeid,
-  }
+    category: categoryOf(item.contenttypeid),
+  };
 }
 
 function isValidPlace(item) {
-  const lat = Number(item.mapy)
-  const lng = Number(item.mapx)
-  return Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0
+  const lat = Number(item.mapy);
+  const lng = Number(item.mapx);
+  return Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0;
 }
 
 function isGumiArea(item) {
-  return String(item.addr1 || '').includes('구미') || String(item.title || '').includes('구미')
+  return (
+    String(item.addr1 || "").includes("구미") ||
+    String(item.title || "").includes("구미")
+  );
 }
 
 const travelCourseItems = (travelCourseJson.items || [])
   .filter(isValidPlace)
-  .filter((item) => isGumiArea(item) || item.contenttypeid === '25')
-  .map(normalizePlace)
+  .filter((item) => isGumiArea(item) || item.contenttypeid === "25")
+  .map(normalizePlace);
 
 const attractionItems = (attractionJson.items || [])
   .filter(isValidPlace)
   .filter(isGumiArea)
-  .map(normalizePlace)
+  .map(normalizePlace);
+
+const foodItems = (foodJson.items || [])
+  .filter(isValidPlace)
+  .filter(isGumiArea)
+  .map(normalizePlace);
+const cultureItems = (cultureJson.items || [])
+  .filter(isValidPlace)
+  .filter(isGumiArea)
+  .map(normalizePlace);
+const lodgingItems = (lodgingJson.items || [])
+  .filter(isValidPlace)
+  .filter(isGumiArea)
+  .map(normalizePlace);
+const shoppingItems = (shoppingJson.items || [])
+  .filter(isValidPlace)
+  .filter(isGumiArea)
+  .map(normalizePlace);
+const candidatePool = [
+  ...attractionItems,
+  ...foodItems,
+  ...cultureItems,
+  ...lodgingItems,
+  ...shoppingItems,
+];
 
 const festivalItems = (festivalJson.items || [])
   .filter(isValidPlace)
   .filter(isGumiArea)
-  .map(normalizePlace)
+  .map(normalizePlace);
 
-const totalPlaces = new Set([...travelCourseItems, ...attractionItems, ...festivalItems].map((p) => p.id)).size
+const festivalEvents = festivalItems.slice(0, 5).map((f) => ({
+  title: "축제 발견!",
+  desc: `근처에서 "${f.name}"이(가) 열리고 있어요! 잠시 들러볼까요?`,
+  choices: [
+    {
+      label: "구경한다",
+      h: 20,
+      f: 8,
+      m: -5000,
+      log: `${f.name} 구경 (행복 +20)`,
+    },
+    { label: "지나친다", h: 0, f: 0, m: 0, log: "축제를 지나쳤다" },
+  ],
+}));
 
-selectedIds.value = travelCourseItems.slice(0, 3).map((place) => place.id)
+const totalPlaces = new Set(
+  [...travelCourseItems, ...attractionItems, ...festivalItems].map((p) => p.id),
+).size;
+
+const CATEGORIES = ["전체", "관광지", "음식점", "문화시설", "숙박", "쇼핑"];
+const activeCategory = ref("전체");
+const filteredCandidates = computed(() =>
+  activeCategory.value === "전체"
+    ? candidatePool
+    : candidatePool.filter((p) => p.category === activeCategory.value),
+);
+
+selectedIds.value = [];
+
+function selectionOrder(id) {
+  const idx = selectedIds.value.indexOf(id);
+  return idx === -1 ? "" : idx + 1;
+}
 
 const selectedPlaces = computed(() => {
-  return travelCourseItems
-    .filter((place) => selectedIds.value.includes(place.id))
+  return selectedIds.value
+    .map((id) => candidatePool.find((p) => p.id === id))
+    .filter(Boolean)
     .map((place, index) => ({
       ...place,
       order: index + 1,
-      markerStyle: {
-        left: `${20 + index * 22}%`,
-        top: `${30 + index * 14}%`,
-      },
-      time: index === 0 ? '오전' : index === 1 ? '점심' : '저녁',
-      travelTime: index === 0 ? 30 : index === 1 ? 20 : 25,
-      cost: index === 1 ? 12000 : 0,
-      category: index === 0 ? '산책' : index === 1 ? '맛집' : '휴식',
-    }))
-})
+      time: index === 0 ? "오전" : index === 1 ? "점심" : "저녁",
+      travelTime: 20 + index * 5,
+      cost:
+        place.category === "음식점"
+          ? 12000
+          : place.category === "쇼핑"
+            ? 20000
+            : 0,
+    }));
+});
 
-const currentPlace = computed(() => selectedPlaces.value[currentIndex.value] ?? null)
+const currentPlace = computed(
+  () => selectedPlaces.value[currentIndex.value] ?? null,
+);
 
 const totalTravelTime = computed(() =>
-  selectedPlaces.value.reduce((sum, place) => sum + place.travelTime, 0)
-)
+  selectedPlaces.value.reduce((sum, place) => sum + place.travelTime, 0),
+);
 
 const totalCost = computed(() =>
-  selectedPlaces.value.reduce((sum, place) => sum + place.cost, 0)
-)
+  selectedPlaces.value.reduce((sum, place) => sum + place.cost, 0),
+);
 
 const playProgress = computed(() => {
-  const total = selectedPlaces.value.length
-  const current = total === 0 ? 0 : Math.min(total, currentIndex.value + 1)
-  return `${current}/${total}`
-})
+  const total = selectedPlaces.value.length;
+  const current = total === 0 ? 0 : Math.min(total, currentIndex.value + 1);
+  return `${current}/${total}`;
+});
 
 const drivingProgressPercent = computed(() => {
-  const total = selectedPlaces.value.length
-  return total === 0 ? 0 : Math.round(((currentIndex.value + 1) / total) * 100)
-})
+  const total = selectedPlaces.value.length;
+  return total === 0 ? 0 : Math.round(((currentIndex.value + 1) / total) * 100);
+});
 
-const driveSpeed = computed(() => `${1 / speed.value}s`)
-const startName = computed(() => selectedPlaces.value[0]?.name || '출발지')
-const destName = computed(() => selectedPlaces.value.at(-1)?.name || '목적지')
+const driveSpeed = computed(() => `${1 / speed.value}s`);
+const startName = computed(() => selectedPlaces.value[0]?.name || "출발지");
+const destName = computed(() => selectedPlaces.value.at(-1)?.name || "목적지");
 const scenePhase = computed(() => {
-  if (currentPhase.value === '오전') return 'morning'
-  if (currentPhase.value === '점심' || currentPhase.value === '오후') return 'noon'
-  return 'evening'
-})
+  if (currentPhase.value === "오전") return "morning";
+  if (currentPhase.value === "점심" || currentPhase.value === "오후")
+    return "noon";
+  return "evening";
+});
 const drivingStatus = computed(() => {
-  if (isPlaying.value) return '이동 중'
-  if (isSimulating.value) return '일시정지'
-  return '출발 대기'
-})
+  if (isPlaying.value) return "이동 중";
+  if (isSimulating.value) return "일시정지";
+  return "출발 대기";
+});
 
 function applySampleRoute() {
-  const sampleIds = travelCourseItems.slice(0, 3).map((place) => place.id)
-  selectedIds.value = sampleIds
-  currentIndex.value = 0
-  currentPhase.value = '오전'
-  isSimulating.value = false
-  simulationLog.value = []
-  renderMap()
+  const sampleIds = travelCourseItems.slice(0, 3).map((place) => place.id);
+  selectedIds.value = sampleIds;
+  currentIndex.value = 0;
+  currentPhase.value = "오전";
+  isSimulating.value = false;
+  simulationLog.value = [];
+  renderMap();
+}
+
+function recommendCourse() {
+  const pickFrom = (cat, n) =>
+    candidatePool.filter((p) => p.category === cat).slice(0, n);
+  const picks = [
+    ...pickFrom("관광지", 1),
+    ...pickFrom("음식점", 1),
+    ...pickFrom("문화시설", 1),
+  ].filter(Boolean);
+
+  selectedIds.value = picks.map((p) => p.id);
+  renderMap();
+
+  if (typeof showLuna === "function") {
+    showLuna("내가 관광지랑 맛집으로 코스 짜봤어!");
+  }
 }
 
 function startSimulation() {
-  if (selectedPlaces.value.length === 0) return
+  if (selectedPlaces.value.length === 0) return;
 
-  isSimulating.value = true
-  currentIndex.value = 0
-  currentPhase.value = '오전'
-  remainingBudget.value = 50000
-  happiness.value = 60
-  fatigue.value = 20
-  simulationLog.value = [`여행 시뮬레이션 시작: ${selectedPlaces.value[0].name}`]
+  isSimulating.value = true;
+  currentIndex.value = 0;
+  currentPhase.value = "오전";
+  remainingBudget.value = 50000;
+  happiness.value = 60;
+  fatigue.value = 20;
+  simulationLog.value = [
+    `여행 시뮬레이션 시작: ${selectedPlaces.value[0].name}`,
+  ];
 }
 
 // manual step forward (existing)
 function advanceSimulation() {
   if (!isSimulating.value || selectedPlaces.value.length === 0) {
-    return
+    return;
   }
 
-  const currentPlaceItem = selectedPlaces.value[currentIndex.value]
+  const currentPlaceItem = selectedPlaces.value[currentIndex.value];
   if (!currentPlaceItem) {
-    return
+    return;
   }
 
-  remainingBudget.value -= currentPlaceItem.cost
+  remainingBudget.value -= currentPlaceItem.cost;
   simulationLog.value = [
     ...simulationLog.value,
     `${currentPhase.value}: ${currentPlaceItem.name} 방문, ${currentPlaceItem.cost.toLocaleString()}원 사용`,
     `남은 예산: ${remainingBudget.value.toLocaleString()}원`,
-  ]
+  ];
 
   const nextPhaseMap = {
-    오전: '점심',
-    점심: '오후',
-    오후: '저녁',
-    저녁: '완료',
+    오전: "점심",
+    점심: "오후",
+    오후: "저녁",
+    저녁: "완료",
+  };
+
+  if (
+    currentPhase.value === "저녁" ||
+    currentIndex.value >= selectedPlaces.value.length - 1
+  ) {
+    currentPhase.value = "완료";
+    simulationLog.value = [
+      ...simulationLog.value,
+      "오늘의 여행이 종료되었습니다.",
+    ];
+    return;
   }
 
-  if (currentPhase.value === '저녁' || currentIndex.value >= selectedPlaces.value.length - 1) {
-    currentPhase.value = '완료'
-    simulationLog.value = [...simulationLog.value, '오늘의 여행이 종료되었습니다.']
-    return
-  }
-
-  currentPhase.value = nextPhaseMap[currentPhase.value]
-  currentIndex.value += 1
+  currentPhase.value = nextPhaseMap[currentPhase.value];
+  currentIndex.value += 1;
 }
 
 function resetSimulation() {
-  isSimulating.value = false
-  currentPhase.value = '오전'
-  remainingBudget.value = 50000
-  happiness.value = 60
-  fatigue.value = 20
-  simulationLog.value = []
-  currentIndex.value = 0
-  stopPlay()
+  isSimulating.value = false;
+  currentPhase.value = "오전";
+  remainingBudget.value = 50000;
+  happiness.value = 60;
+  fatigue.value = 20;
+  simulationLog.value = [];
+  currentIndex.value = 0;
+  stopPlay();
 }
 
 function nextStep() {
   if (currentIndex.value < selectedPlaces.value.length - 1) {
-    currentIndex.value += 1
+    currentIndex.value += 1;
   }
 }
 
 function prevStep() {
   if (currentIndex.value > 0) {
-    currentIndex.value -= 1
+    currentIndex.value -= 1;
   }
 }
 
 function toggleCourse(placeId) {
   if (selectedIds.value.includes(placeId)) {
-    selectedIds.value = selectedIds.value.filter((id) => id !== placeId)
+    selectedIds.value = selectedIds.value.filter((id) => id !== placeId);
     if (currentIndex.value >= selectedIds.value.length) {
-      currentIndex.value = Math.max(0, selectedIds.value.length - 1)
+      currentIndex.value = Math.max(0, selectedIds.value.length - 1);
     }
-    renderMap()
-    return
+    renderMap();
+    return;
   }
 
-  selectedIds.value = [...selectedIds.value, placeId]
-  renderMap()
+  selectedIds.value = [...selectedIds.value, placeId];
+  renderMap();
 }
 
 function isSelected(placeId) {
-  return selectedIds.value.includes(placeId)
+  return selectedIds.value.includes(placeId);
 }
 
 function clearMap() {
-  markers.value.forEach((marker) => marker.setMap(null))
-  markers.value = []
+  markers.value.forEach((marker) => marker.setMap(null));
+  markers.value = [];
 
   if (polyline.value) {
-    polyline.value.setMap(null)
-    polyline.value = null
+    polyline.value.setMap(null);
+    polyline.value = null;
   }
 
   // movingMarker는 시뮬레이션 중이면 유지, 완전 리셋 시에만 제거
   if (movingMarker.value && !isPlaying.value) {
-    movingMarker.value.setMap(null)
-    movingMarker.value = null
+    movingMarker.value.setMap(null);
+    movingMarker.value = null;
   }
 }
 
 async function renderMap() {
-  const myToken = ++lastRenderToken
+  const myToken = ++lastRenderToken;
 
   if (!mapReady.value || !window.kakao?.maps?.LatLng) {
-    return
+    return;
   }
 
   // 선택 장소가 없으면 종료
   if (selectedPlaces.value.length === 0) {
     // clear and center on first travelCourse if exists
-    clearMap()
+    clearMap();
     if (travelCourseItems[0]) {
-      kakaoMap.value.setCenter(new window.kakao.maps.LatLng(travelCourseItems[0].lat, travelCourseItems[0].lng))
+      kakaoMap.value.setCenter(
+        new window.kakao.maps.LatLng(
+          travelCourseItems[0].lat,
+          travelCourseItems[0].lng,
+        ),
+      );
     }
-    return
+    return;
   }
 
   // 클리어 기존 마커/폴리라인
-  markers.value.forEach((marker) => marker.setMap(null))
-  markers.value = []
+  markers.value.forEach((marker) => marker.setMap(null));
+  markers.value = [];
   if (polyline.value) {
-    polyline.value.setMap(null)
-    polyline.value = null
+    polyline.value.setMap(null);
+    polyline.value = null;
   }
 
   // 기본 bounds (마커 그리기도 함께)
-  const bounds = new window.kakao.maps.LatLngBounds()
+  const bounds = new window.kakao.maps.LatLngBounds();
   // 먼저 정적 마커들 배치
   selectedPlaces.value.forEach((place) => {
-    const position = new window.kakao.maps.LatLng(place.lat, place.lng)
-    bounds.extend(position)
+    const position = new window.kakao.maps.LatLng(place.lat, place.lng);
+    bounds.extend(position);
 
     const marker = new window.kakao.maps.Marker({
       map: kakaoMap.value,
       position,
       title: place.name,
-    })
+    });
 
     const infoWindow = new window.kakao.maps.InfoWindow({
       content: `<div style="padding:6px 8px;font-size:12px;">${place.name}</div>`,
-    })
+    });
 
-    window.kakao.maps.event.addListener(marker, 'mouseover', () => infoWindow.open(kakaoMap.value, marker))
-    window.kakao.maps.event.addListener(marker, 'mouseout', () => infoWindow.close())
+    window.kakao.maps.event.addListener(marker, "mouseover", () =>
+      infoWindow.open(kakaoMap.value, marker),
+    );
+    window.kakao.maps.event.addListener(marker, "mouseout", () =>
+      infoWindow.close(),
+    );
 
-    markers.value.push(marker)
-  })
+    markers.value.push(marker);
+  });
 
   // optional start marker (사용자 선택 혹은 tempStartPlace)
-  const startPlace = findPlaceById(startPlaceId.value)
+  const startPlace = findPlaceById(startPlaceId.value);
   if (startPlace) {
-    const pos = new window.kakao.maps.LatLng(startPlace.lat, startPlace.lng)
-    bounds.extend(pos)
+    const pos = new window.kakao.maps.LatLng(startPlace.lat, startPlace.lng);
+    bounds.extend(pos);
     const startMarker = new window.kakao.maps.Marker({
       map: kakaoMap.value,
       position: pos,
-      title: startPlace.name || '출발지',
+      title: startPlace.name || "출발지",
       clickable: false,
-    })
-    markers.value.push(startMarker)
+    });
+    markers.value.push(startMarker);
   }
 
   // 각 구간에 대해 Kakao route 호출 (캐시 사용)하여 전체 경로 좌표 합치기
-  const combinedPoints = []
+  const combinedPoints = [];
 
   // 만약 startPlace가 존재하고 선택된 첫 장소와 다르면 start->first segment 필요
-  const placesForSegments = []
-  if (startPlace && selectedPlaces.value.length > 0 && startPlace.id !== selectedPlaces.value[0].id) {
-    placesForSegments.push(startPlace, ...selectedPlaces.value)
+  const placesForSegments = [];
+  if (
+    startPlace &&
+    selectedPlaces.value.length > 0 &&
+    startPlace.id !== selectedPlaces.value[0].id
+  ) {
+    placesForSegments.push(startPlace, ...selectedPlaces.value);
   } else {
-    placesForSegments.push(...selectedPlaces.value)
+    placesForSegments.push(...selectedPlaces.value);
   }
 
   for (let i = 0; i < placesForSegments.length - 1; i++) {
     // 중간에 렌더 요청이 새로 들어오면 중단
-    if (myToken !== lastRenderToken) return
+    if (myToken !== lastRenderToken) return;
 
-    const origin = placesForSegments[i]
-    const dest = placesForSegments[i + 1]
-    const cacheKey = `${origin.id}_${dest.id}`
+    const origin = placesForSegments[i];
+    const dest = placesForSegments[i + 1];
+    const cacheKey = `${origin.id}_${dest.id}`;
 
-    let segmentPoints = routeCache.get(cacheKey) || null
+    let segmentPoints = routeCache.get(cacheKey) || null;
     if (!segmentPoints) {
       // fetchKakaoRoute가 null을 반환하면 직선 폴백
-      const fetched = await fetchKakaoRoute(origin, dest)
+      const fetched = await fetchKakaoRoute(origin, dest);
       // 렌더 토큰이 바뀌었으면 중단
-      if (myToken !== lastRenderToken) return
+      if (myToken !== lastRenderToken) return;
       if (fetched && fetched.length) {
-        segmentPoints = fetched
-        routeCache.set(cacheKey, segmentPoints)
+        segmentPoints = fetched;
+        routeCache.set(cacheKey, segmentPoints);
       } else {
-        segmentPoints = [{ lat: origin.lat, lng: origin.lng }, { lat: dest.lat, lng: dest.lng }]
-        routeCache.set(cacheKey, segmentPoints) // 캐시 직선으로라도 저장해서 반복 호출 방지
+        segmentPoints = [
+          { lat: origin.lat, lng: origin.lng },
+          { lat: dest.lat, lng: dest.lng },
+        ];
+        routeCache.set(cacheKey, segmentPoints); // 캐시 직선으로라도 저장해서 반복 호출 방지
       }
     }
 
     // 이어 붙이되, 이전 끝점과 중복되는 좌표는 제거
     for (let j = 0; j < segmentPoints.length; j++) {
-      const p = segmentPoints[j]
-      const last = combinedPoints[combinedPoints.length - 1]
+      const p = segmentPoints[j];
+      const last = combinedPoints[combinedPoints.length - 1];
       if (!last || last.lat !== p.lat || last.lng !== p.lng) {
-        combinedPoints.push(p)
-        bounds.extend(new window.kakao.maps.LatLng(p.lat, p.lng))
+        combinedPoints.push(p);
+        bounds.extend(new window.kakao.maps.LatLng(p.lat, p.lng));
       }
     }
   }
@@ -742,60 +1048,67 @@ async function renderMap() {
   // 만약 선택 장소가 1개면 combinedPoints 비어있을 수 있음 -> 마커만 표시하고 bounds로 맞춤
   if (combinedPoints.length > 0) {
     // Kakao LatLng 배열로 변환
-    const path = combinedPoints.map((p) => new window.kakao.maps.LatLng(p.lat, p.lng))
+    const path = combinedPoints.map(
+      (p) => new window.kakao.maps.LatLng(p.lat, p.lng),
+    );
 
     polyline.value = new window.kakao.maps.Polyline({
       map: kakaoMap.value,
       path,
       strokeWeight: 4,
-      strokeColor: '#0056b3',
+      strokeColor: "#0056b3",
       strokeOpacity: 0.85,
-      strokeStyle: 'solid',
-    })
+      strokeStyle: "solid",
+    });
   }
 
   // 지도의 범위를 설정
-  kakaoMap.value.setBounds(bounds)
+  kakaoMap.value.setBounds(bounds);
 }
 
 // --- Kakao REST route fetch (client-side) ---
 async function fetchKakaoRoute(origin, destination) {
   if (!kakaoRestKey) {
-    console.warn('VITE_KAKAO_REST_KEY not set — fallback to straight-line')
-    return null
+    console.warn("VITE_KAKAO_REST_KEY not set — fallback to straight-line");
+    return null;
   }
 
-  const url = `https://apis-navi.kakaomobility.com/v1/directions?origin=${origin.lng},${origin.lat}&destination=${destination.lng},${destination.lat}`
+  const url = `https://apis-navi.kakaomobility.com/v1/directions?origin=${origin.lng},${origin.lat}&destination=${destination.lng},${destination.lat}`;
 
   try {
     const res = await fetch(url, {
       headers: {
         Authorization: `KakaoAK ${kakaoRestKey}`,
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
-    })
-    const text = await res.text()
-    console.debug('Kakao directions response status:', res.status, 'body:', text)
+    });
+    const text = await res.text();
+    console.debug(
+      "Kakao directions response status:",
+      res.status,
+      "body:",
+      text,
+    );
 
     if (!res.ok) {
-      console.warn('Kakao directions fetch failed', res.status)
-      return null
+      console.warn("Kakao directions fetch failed", res.status);
+      return null;
     }
-    const json = JSON.parse(text)
+    const json = JSON.parse(text);
 
     // Parse vertexes from routes -> sections -> roads -> vertexes
-    const coords = []
-    const route = json.routes && json.routes[0]
+    const coords = [];
+    const route = json.routes && json.routes[0];
     if (route && Array.isArray(route.sections)) {
       for (const section of route.sections) {
-        if (!Array.isArray(section.roads)) continue
+        if (!Array.isArray(section.roads)) continue;
         for (const road of section.roads) {
-          const v = road.vertexes || []
+          const v = road.vertexes || [];
           for (let i = 0; i + 1 < v.length; i += 2) {
-            const lng = Number(v[i])
-            const lat = Number(v[i + 1])
+            const lng = Number(v[i]);
+            const lat = Number(v[i + 1]);
             if (Number.isFinite(lat) && Number.isFinite(lng)) {
-              coords.push({ lat, lng })
+              coords.push({ lat, lng });
             }
           }
         }
@@ -804,444 +1117,532 @@ async function fetchKakaoRoute(origin, destination) {
 
     // remove consecutive duplicates
     const filtered = coords.filter((p, idx, arr) => {
-      if (idx === 0) return true
-      const prev = arr[idx - 1]
-      return prev.lat !== p.lat || prev.lng !== p.lng
-    })
+      if (idx === 0) return true;
+      const prev = arr[idx - 1];
+      return prev.lat !== p.lat || prev.lng !== p.lng;
+    });
 
-    if (filtered.length) return filtered
+    if (filtered.length) return filtered;
 
-    return null
+    return null;
   } catch (e) {
-    console.warn('fetchKakaoRoute error', e)
-    return null
+    console.warn("fetchKakaoRoute error", e);
+    return null;
   }
 }
 
 // --- animation helpers ---
 function lerp(a, b, t) {
-  return a + (b - a) * t
+  return a + (b - a) * t;
 }
 function distanceBetween(a, b) {
-  const toRad = (v) => (v * Math.PI) / 180
-  const R = 6371000
-  const dLat = toRad(b.lat - a.lat)
-  const dLon = toRad(b.lng - a.lng)
-  const lat1 = toRad(a.lat)
-  const lat2 = toRad(b.lat)
-  const sinDLat = Math.sin(dLat / 2)
-  const sinDLon = Math.sin(dLon / 2)
-  const h = sinDLat * sinDLat + sinDLon * sinDLon * Math.cos(lat1) * Math.cos(lat2)
-  return 2 * R * Math.asin(Math.sqrt(h))
+  const toRad = (v) => (v * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(b.lat - a.lat);
+  const dLon = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const sinDLat = Math.sin(dLat / 2);
+  const sinDLon = Math.sin(dLon / 2);
+  const h =
+    sinDLat * sinDLat + sinDLon * sinDLon * Math.cos(lat1) * Math.cos(lat2);
+  return 2 * R * Math.asin(Math.sqrt(h));
 }
 
 // bearing 계산 (deg)
 function bearingBetween(a, b) {
-  const toRad = (v) => v * Math.PI / 180
-  const toDeg = (v) => v * 180 / Math.PI
-  const φ1 = toRad(a.lat), φ2 = toRad(b.lat)
-  const Δλ = toRad(b.lng - a.lng)
-  const y = Math.sin(Δλ) * Math.cos(φ2)
-  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ)
-  return (toDeg(Math.atan2(y, x)) + 360) % 360
+  const toRad = (v) => (v * Math.PI) / 180;
+  const toDeg = (v) => (v * 180) / Math.PI;
+  const φ1 = toRad(a.lat),
+    φ2 = toRad(b.lat);
+  const Δλ = toRad(b.lng - a.lng);
+  const y = Math.sin(Δλ) * Math.cos(φ2);
+  const x =
+    Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
 }
 
 // compute offset position behind marker for 3rd-person center
 function computeOffsetPosition(pos, bearingDeg, backMeters = 90) {
-  const R = 6378137
-  const latRad = pos.lat * Math.PI / 180
-  const bearingRad = (bearingDeg + 180) * Math.PI / 180 // behind
-  const dDivR = backMeters / R
-  const newLat = Math.asin(Math.sin(latRad) * Math.cos(dDivR) + Math.cos(latRad) * Math.sin(dDivR) * Math.cos(bearingRad))
-  const newLng = pos.lng * Math.PI / 180 + Math.atan2(Math.sin(bearingRad) * Math.sin(dDivR) * Math.cos(latRad), Math.cos(dDivR) - Math.sin(latRad) * Math.sin(newLat))
-  return { lat: newLat * 180 / Math.PI, lng: newLng * 180 / Math.PI }
+  const R = 6378137;
+  const latRad = (pos.lat * Math.PI) / 180;
+  const bearingRad = ((bearingDeg + 180) * Math.PI) / 180; // behind
+  const dDivR = backMeters / R;
+  const newLat = Math.asin(
+    Math.sin(latRad) * Math.cos(dDivR) +
+      Math.cos(latRad) * Math.sin(dDivR) * Math.cos(bearingRad),
+  );
+  const newLng =
+    (pos.lng * Math.PI) / 180 +
+    Math.atan2(
+      Math.sin(bearingRad) * Math.sin(dDivR) * Math.cos(latRad),
+      Math.cos(dDivR) - Math.sin(latRad) * Math.sin(newLat),
+    );
+  return { lat: (newLat * 180) / Math.PI, lng: (newLng * 180) / Math.PI };
 }
 
 // points: [{lat,lng},...], totalDurationMs: 전체 구간 소요(밀리초)
 async function animateAlongPoints(points, totalDurationMs, runToken) {
-  if (!points || points.length < 2) return
+  if (!points || points.length < 2) return;
 
-if (!movingMarker.value) {
-  const markerElement = document.createElement('div')
+  if (!movingMarker.value) {
+    const markerElement = document.createElement("div");
 
-  markerElement.setAttribute('aria-label', '현재 이동 위치')
-  markerElement.style.width = '20px'
-  markerElement.style.height = '20px'
-  markerElement.style.boxSizing = 'border-box'
-  markerElement.style.border = '4px solid #ffffff'
-  markerElement.style.borderRadius = '50%'
-  markerElement.style.background = '#ef4444'
-  markerElement.style.boxShadow =
-    '0 2px 8px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(239, 68, 68, 0.22)'
-  markerElement.style.pointerEvents = 'none'
+    markerElement.setAttribute("aria-label", "현재 이동 위치");
+    markerElement.style.width = "20px";
+    markerElement.style.height = "20px";
+    markerElement.style.boxSizing = "border-box";
+    markerElement.style.border = "4px solid #ffffff";
+    markerElement.style.borderRadius = "50%";
+    markerElement.style.background = "#ef4444";
+    markerElement.style.boxShadow =
+      "0 2px 8px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(239, 68, 68, 0.22)";
+    markerElement.style.pointerEvents = "none";
 
-  const overlay = new window.kakao.maps.CustomOverlay({
-    content: markerElement,
-    position: new window.kakao.maps.LatLng(
-      points[0].lat,
-      points[0].lng
-    ),
-    xAnchor: 0.5,
-    yAnchor: 0.5,
-    zIndex: 20,
-  })
+    const overlay = new window.kakao.maps.CustomOverlay({
+      content: markerElement,
+      position: new window.kakao.maps.LatLng(points[0].lat, points[0].lng),
+      xAnchor: 0.5,
+      yAnchor: 0.5,
+      zIndex: 20,
+    });
 
-  overlay.setMap(kakaoMap.value)
-  movingMarker.value = overlay
-}
+    overlay.setMap(kakaoMap.value);
+    movingMarker.value = overlay;
+  }
+
+  try {
+    if (kakaoMap.value.getLevel() !== DRIVE_ZOOM_LEVEL) {
+      kakaoMap.value.setLevel(DRIVE_ZOOM_LEVEL, {
+        anchor: new window.kakao.maps.LatLng(points[0].lat, points[0].lng),
+      });
+    }
+  } catch (e) {
+    /* ignore */
+  }
   // 거리 계산
-  const segLens = []
-  let totalLen = 0
+  const segLens = [];
+  let totalLen = 0;
   for (let i = 0; i < points.length - 1; i++) {
-    const l = distanceBetween(points[i], points[i + 1])
-    segLens.push(l)
-    totalLen += l
+    const l = distanceBetween(points[i], points[i + 1]);
+    segLens.push(l);
+    totalLen += l;
   }
   if (totalLen === 0) {
-    movingMarker.value.setPosition(new window.kakao.maps.LatLng(points[0].lat, points[0].lng))
-    return
+    movingMarker.value.setPosition(
+      new window.kakao.maps.LatLng(points[0].lat, points[0].lng),
+    );
+    return;
   }
 
-  const cumLens = [0]
-  for (let i = 0; i < segLens.length; i++) cumLens.push(cumLens[i] + segLens[i])
+  const cumLens = [0];
+  for (let i = 0; i < segLens.length; i++)
+    cumLens.push(cumLens[i] + segLens[i]);
 
   function positionAtDistance(d) {
-    if (d <= 0) return points[0]
-    if (d >= totalLen) return points[points.length - 1]
-    let idx = 0
-    while (idx < segLens.length && cumLens[idx + 1] < d) idx++
-    const s = points[idx], e = points[idx + 1]
-    const segStartDist = cumLens[idx]
-    const segLen = segLens[idx]
-    const t = segLen === 0 ? 0 : (d - segStartDist) / segLen
-    return { lat: lerp(s.lat, e.lat, t), lng: lerp(s.lng, e.lng, t) }
+    if (d <= 0) return points[0];
+    if (d >= totalLen) return points[points.length - 1];
+    let idx = 0;
+    while (idx < segLens.length && cumLens[idx + 1] < d) idx++;
+    const s = points[idx],
+      e = points[idx + 1];
+    const segStartDist = cumLens[idx];
+    const segLen = segLens[idx];
+    const t = segLen === 0 ? 0 : (d - segStartDist) / segLen;
+    return { lat: lerp(s.lat, e.lat, t), lng: lerp(s.lng, e.lng, t) };
   }
 
   // 부드러운 중앙 보간(lerp)
   function smoothCenterTo(targetLat, targetLng, factor = 0.12) {
     try {
-      const cur = kakaoMap.value.getCenter()
-      const curLat = cur.getLat(), curLng = cur.getLng()
-      const nl = curLat + (targetLat - curLat) * factor
-      const nlng = curLng + (targetLng - curLng) * factor
-      kakaoMap.value.setCenter(new window.kakao.maps.LatLng(nl, nlng))
-    } catch (e) { /* ignore */ }
+      const cur = kakaoMap.value.getCenter();
+      const curLat = cur.getLat(),
+        curLng = cur.getLng();
+      const nl = curLat + (targetLat - curLat) * factor;
+      const nlng = curLng + (targetLng - curLng) * factor;
+      kakaoMap.value.setCenter(new window.kakao.maps.LatLng(nl, nlng));
+    } catch (e) {
+      /* ignore */
+    }
   }
 
   // 애니메이션 루프
   return new Promise((resolve) => {
-    let startTime = null
-    let pausedTime = 0
-    let rafId = null
+    let startTime = null;
+    let pausedTime = 0;
+    let rafId = null;
 
     function frame(now) {
       if (runToken !== playbackToken) {
-        resolve()
-        return
+        resolve();
+        return;
       }
 
-      if (!startTime) startTime = now
+      if (!startTime) startTime = now;
       if (!isPlaying.value) {
-        pausedTime = now
+        pausedTime = now;
         pauseResolveRef.v = () => {
-          const resumeTime = performance.now()
-          startTime += (resumeTime - pausedTime)
-          pausedTime = 0
-          pauseResolveRef.v = null
-          rafId = requestAnimationFrame(frame)
-        }
-        return
+          const resumeTime = performance.now();
+          startTime += resumeTime - pausedTime;
+          pausedTime = 0;
+          pauseResolveRef.v = null;
+          rafId = requestAnimationFrame(frame);
+        };
+        return;
       }
 
-      const elapsed = now - startTime
-      const t = Math.min(1, elapsed / Math.max(1, totalDurationMs))
-      const distAlong = t * totalLen
-      const pos = positionAtDistance(distAlong)
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / Math.max(1, totalDurationMs));
+      const distAlong = t * totalLen;
+      const pos = positionAtDistance(distAlong);
 
       // 차량 위치 업데이트
-      movingMarker.value.setPosition(new window.kakao.maps.LatLng(pos.lat, pos.lng))
+      movingMarker.value.setPosition(
+        new window.kakao.maps.LatLng(pos.lat, pos.lng),
+      );
 
       // look-ahead로 bearing 계산 (부드러운 회전)
-      const aheadDist = Math.min(distAlong + Math.max(totalLen * 0.01, 5), totalLen)
-      const aheadPos = positionAtDistance(aheadDist)
-      const bearing = bearingBetween(pos, aheadPos)
+      const aheadDist = Math.min(
+        distAlong + Math.max(totalLen * 0.01, 5),
+        totalLen,
+      );
+      const aheadPos = positionAtDistance(aheadDist);
+      const bearing = bearingBetween(pos, aheadPos);
 
       // 3인칭 카메라: 차량 뒤쪽으로 오프셋한 좌표를 계산해서 부드럽게 센터로 이동
-      const offset = computeOffsetPosition(pos, bearing, 90) // 뒤로 90m (필요시 조절)
-      smoothCenterTo(offset.lat, offset.lng, 0.14)
+      const offset = computeOffsetPosition(pos, bearing, 90); // 뒤로 90m (필요시 조절)
+      smoothCenterTo(offset.lat, offset.lng, 0.14);
 
       if (t < 1) {
-        rafId = requestAnimationFrame(frame)
+        rafId = requestAnimationFrame(frame);
       } else {
-        cancelAnimationFrame(rafId)
-        resolve()
+        cancelAnimationFrame(rafId);
+        resolve();
       }
     }
 
-    rafId = requestAnimationFrame(frame)
-  })
+    rafId = requestAnimationFrame(frame);
+  });
 }
 
 // Orchestrator: sequentially move between selected places (start 포함)
 async function playRouteSequence() {
-  if (selectedPlaces.value.length <= 0) return
-  const runToken = ++playbackToken
-  isPlaying.value = true
-  isSimulating.value = true
-  showLuna('출발! 오늘 여행도 내가 함께할게.')
+  if (selectedPlaces.value.length <= 0) return;
+  const runToken = ++playbackToken;
+  isPlaying.value = true;
+  isSimulating.value = true;
+  showLuna("출발! 오늘 여행도 내가 함께할게.");
 
   // Build sequence of waypoints including optional startPlace
-  const fullWaypoints = []
-  const start = findPlaceById(startPlaceId.value) || selectedPlaces.value[0]
-  if (start) fullWaypoints.push(start)
+  const fullWaypoints = [];
+  const start = findPlaceById(startPlaceId.value) || selectedPlaces.value[0];
+  if (start) fullWaypoints.push(start);
   for (const p of selectedPlaces.value) {
-    const last = fullWaypoints[fullWaypoints.length - 1]
-    if (!last || last.id !== p.id) fullWaypoints.push(p)
+    const last = fullWaypoints[fullWaypoints.length - 1];
+    if (!last || last.id !== p.id) fullWaypoints.push(p);
   }
 
   for (let i = 0; i < fullWaypoints.length - 1; i++) {
-    if (runToken !== playbackToken) return
+    if (runToken !== playbackToken) return;
 
-    const a = fullWaypoints[i]
-    const b = fullWaypoints[i + 1]
-    const key = `${a.id}_${b.id}`
-    let seg = routeCache.get(key)
+    const a = fullWaypoints[i];
+    const b = fullWaypoints[i + 1];
+    const key = `${a.id}_${b.id}`;
+    let seg = routeCache.get(key);
     if (!seg) {
-      const fetched = await fetchKakaoRoute(a, b)
-      seg = (fetched && fetched.length) ? fetched : [{ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }]
-      routeCache.set(key, seg)
+      const fetched = await fetchKakaoRoute(a, b);
+      seg =
+        fetched && fetched.length
+          ? fetched
+          : [
+              { lat: a.lat, lng: a.lng },
+              { lat: b.lat, lng: b.lng },
+            ];
+      routeCache.set(key, seg);
     }
 
     // estimate duration for this segment from distance (demo heuristic)
-    const dist = seg.reduce((s, _p, idx) => { if (idx === 0) return 0; return s + distanceBetween(seg[idx - 1], seg[idx]) }, 0)
-    const segMinutes = Math.max(1, Math.round((dist / 1000) * 2)) // ~2 min per km
-    let segMs = segMinutes * SIM_MS_PER_MIN
-    if (speed.value > 0) segMs = segMs / speed.value
+    const dist = seg.reduce((s, _p, idx) => {
+      if (idx === 0) return 0;
+      return s + distanceBetween(seg[idx - 1], seg[idx]);
+    }, 0);
+    const segMinutes = Math.max(1, Math.round((dist / 1000) * 2)); // ~2 min per km
+    let segMs = segMinutes * SIM_MS_PER_MIN;
+    if (speed.value > 0) segMs = segMs / speed.value;
 
     // animate this segment
 
     if (false) {
       eventTimer = setTimeout(() => {
-        if (isPlaying.value && runToken === playbackToken && !arrivalShown.value) {
-          activeEvent.value = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)]
-          eventOpen.value = true
-          isPlaying.value = false
+        if (
+          isPlaying.value &&
+          runToken === playbackToken &&
+          !arrivalShown.value
+        ) {
+          const pool = festivalEvents.length
+            ? [...RANDOM_EVENTS, ...festivalEvents]
+            : RANDOM_EVENTS;
+          activeEvent.value = pool[Math.floor(Math.random() * pool.length)];
+          eventOpen.value = true;
+          isPlaying.value = false;
         }
-      }, segMs * 0.5)
+      }, segMs * 0.5);
     } else if (true) {
       photoTimer = setTimeout(() => {
-        if (isPlaying.value && runToken === playbackToken && !arrivalShown.value && !eventOpen.value) openPhotoSpot()
-      }, segMs * 0.35)
+        if (
+          isPlaying.value &&
+          runToken === playbackToken &&
+          !arrivalShown.value &&
+          !eventOpen.value
+        )
+          openPhotoSpot();
+      }, segMs * 0.35);
     }
 
-    await animateAlongPoints(seg, segMs, runToken)
+    await animateAlongPoints(seg, segMs, runToken);
     if (eventTimer) {
-      clearTimeout(eventTimer)
-      eventTimer = null
+      clearTimeout(eventTimer);
+      eventTimer = null;
     }
-    if (runToken !== playbackToken) return
+    if (runToken !== playbackToken) return;
 
     // arrival: show info and wait for either auto timeout or user continue
-    const isNew = registerDogam(b)
+    const isNew = registerDogam(b);
+    discover(b)   // 게임 상태(도감)에도 등록 — DexScreen이 이 값을 읽음
+
     arrivalInfo.value = {
-      name: b.name || '도착지',
-      description: b.address || '주소 정보 없음',
-      image: b.image || '',
+      name: b.name || "도착지",
+      description: b.address || "주소 정보 없음",
+      image: b.image || "",
       rarity: getRarity(b),
       isNew,
-      count: dogamIds.value.length
-    }
-    cardRevealed.value = false
-    arrivalShown.value = true
-    setTimeout(() => { cardRevealed.value = true }, 450)
+      count: dogamIds.value.length,
+    };
+    cardRevealed.value = false;
+    arrivalShown.value = true;
+    setTimeout(() => {
+      cardRevealed.value = true;
+    }, 450);
 
     // wait for 2s OR user click continue
     await new Promise((resolve) => {
-      arrivalResolveRef.v = resolve
+      arrivalResolveRef.v = resolve;
       setTimeout(() => {
         if (arrivalResolveRef.v) {
-          arrivalResolveRef.v()
-          arrivalResolveRef.v = null
+          arrivalResolveRef.v();
+          arrivalResolveRef.v = null;
         }
-      }, 4200)
-    })
-    arrivalShown.value = false
-    arrivalResolveRef.v = null
+      }, 4200);
+    });
+    arrivalShown.value = false;
+    arrivalResolveRef.v = null;
 
-    const next = fullWaypoints[i + 2]
-    if (next) showLuna('다음은 ' + next.name + '(으)로 가보자!')
+    const next = fullWaypoints[i + 2];
+    if (next) showLuna("다음은 " + next.name + "(으)로 가보자!");
 
     // bookkeeping
-    currentIndex.value = selectedPlaces.value.findIndex(p => p.id === b.id)
-    applyStats({ h: 12, f: 6, m: -(b.cost || 0) })
-    simulationLog.value.push(`${b.name} 도착 — ${b.cost ? b.cost.toLocaleString() + '원' : '비용 없음'}`)
+    currentIndex.value = selectedPlaces.value.findIndex((p) => p.id === b.id);
+    applyStats({ h: 12, f: 6, m: -(b.cost || 0) });
+    simulationLog.value.push(
+      `${b.name} 도착 — ${b.cost ? b.cost.toLocaleString() + "원" : "비용 없음"}`,
+    );
   }
 
-  isPlaying.value = false
-  currentPhase.value = '완료'
-  simulationLog.value.push('여행 종료')
-  showLuna('오늘 하루도 수고했어!')
+  isPlaying.value = false;
+  currentPhase.value = "완료";
+  simulationLog.value.push("여행 종료");
+  try {
+    const allBounds = new window.kakao.maps.LatLngBounds();
+    selectedPlaces.value.forEach((p) =>
+      allBounds.extend(new window.kakao.maps.LatLng(p.lat, p.lng)),
+    );
+    if (!allBounds.isEmpty()) kakaoMap.value.setBounds(allBounds);
+  } catch (e) {
+    /* ignore */
+  }
 }
 
 // UI control functions
 function togglePlay() {
   if (!isSimulating.value) {
-    startSimulation()
+    startSimulation();
   }
 
   if (!isPlaying.value) {
     // resume or start play
     if (pauseResolveRef.v) {
-      isPlaying.value = true
-      const resume = pauseResolveRef.v
-      pauseResolveRef.v = null
-      resume()
+      isPlaying.value = true;
+      const resume = pauseResolveRef.v;
+      pauseResolveRef.v = null;
+      resume();
     } else {
-      playRouteSequence()
+      playRouteSequence();
     }
   } else {
     // pause
-    isPlaying.value = false
+    isPlaying.value = false;
   }
 }
 
 function stopPlay() {
   if (eventTimer) {
-    clearTimeout(eventTimer)
-    eventTimer = null
+    clearTimeout(eventTimer);
+    eventTimer = null;
   }
-  eventOpen.value = false
-  photoOpen.value = false
-  if (photoRaf) cancelAnimationFrame(photoRaf)
+  eventOpen.value = false;
+  photoOpen.value = false;
+  if (photoRaf) cancelAnimationFrame(photoRaf);
   if (photoTimer) {
-    clearTimeout(photoTimer)
-    photoTimer = null
+    clearTimeout(photoTimer);
+    photoTimer = null;
   }
 
-  isPlaying.value = false
-  playbackToken += 1
+  isPlaying.value = false;
+  playbackToken += 1;
   if (pauseResolveRef.v) {
-    pauseResolveRef.v()
-    pauseResolveRef.v = null
+    pauseResolveRef.v();
+    pauseResolveRef.v = null;
   }
-  currentIndex.value = 0
+  currentIndex.value = 0;
+  try {
+    if (kakaoMap.value && selectedPlaces.value.length) {
+      const b = new window.kakao.maps.LatLngBounds();
+      selectedPlaces.value.forEach((p) =>
+        b.extend(new window.kakao.maps.LatLng(p.lat, p.lng)),
+      );
+      if (!b.isEmpty()) kakaoMap.value.setBounds(b);
+    }
+  } catch (e) {
+    /* ignore */
+  }
 }
 
 // --- start/place helpers ---
 function findPlaceById(id) {
-  if (!id) return null
-  if (tempStartPlace.value && tempStartPlace.value.id === id) return tempStartPlace.value
-  return travelCourseItems.find((p) => p.id === id) || null
+  if (!id) return null;
+  if (tempStartPlace.value && tempStartPlace.value.id === id)
+    return tempStartPlace.value;
+  return travelCourseItems.find((p) => p.id === id) || null;
 }
 
 function applyStartFromSelection() {
   // simply trigger a map re-render; findPlaceById will resolve
-  renderMap()
+  renderMap();
 }
 
 function useMapCenterAsStart() {
-  if (!kakaoMap.value) return
-  const center = kakaoMap.value.getCenter()
-  const lat = center.getLat(), lng = center.getLng()
-  const temp = { id: `start_${Date.now()}`, name: '사용자 지정 출발지', lat, lng, address: '', image: '', typeId: 'start' }
-  tempStartPlace.value = temp
-  startPlaceId.value = temp.id
-  renderMap()
+  if (!kakaoMap.value) return;
+  const center = kakaoMap.value.getCenter();
+  const lat = center.getLat(),
+    lng = center.getLng();
+  const temp = {
+    id: `start_${Date.now()}`,
+    name: "사용자 지정 출발지",
+    lat,
+    lng,
+    address: "",
+    image: "",
+    typeId: "start",
+  };
+  tempStartPlace.value = temp;
+  startPlaceId.value = temp.id;
+  renderMap();
 }
 
 // arrival controls
 function closeArrivalAndContinue() {
   if (arrivalResolveRef.v) {
-    arrivalResolveRef.v()
-    arrivalResolveRef.v = null
+    arrivalResolveRef.v();
+    arrivalResolveRef.v = null;
   }
-  arrivalShown.value = false
+  arrivalShown.value = false;
 }
 
 function closeArrivalSilently() {
   if (arrivalResolveRef.v) {
-    arrivalResolveRef.v()
-    arrivalResolveRef.v = null
+    arrivalResolveRef.v();
+    arrivalResolveRef.v = null;
   }
-  arrivalShown.value = false
+  arrivalShown.value = false;
 }
 
 // --- Kakao map init & lifecycle ---
 async function loadKakaoMapSdk() {
-  const kakaoAppKey = import.meta.env.VITE_KAKAO_APP_KEY
+  const kakaoAppKey = import.meta.env.VITE_KAKAO_APP_KEY;
 
   if (!kakaoAppKey) {
-    loadError.value = 'VITE_KAKAO_APP_KEY가 설정되지 않았습니다.'
-    return false
+    loadError.value = "VITE_KAKAO_APP_KEY가 설정되지 않았습니다.";
+    return false;
   }
 
   if (window.kakao?.maps?.LatLng) {
-    return true
+    return true;
   }
 
   return new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.type = 'text/javascript'
-    script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${kakaoAppKey}&libraries=services`
-    script.async = false
-    script.defer = false
+    const script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${kakaoAppKey}&libraries=services`;
+    script.async = false;
+    script.defer = false;
     script.onload = () => {
       if (window.kakao?.maps?.load) {
-        window.kakao.maps.load(() => resolve(true))
-        return
+        window.kakao.maps.load(() => resolve(true));
+        return;
       }
-      resolve(true)
-    }
-    script.onerror = () => reject(new Error('카카오맵 SDK 로드 실패'))
-    document.head.appendChild(script)
-  })
+      resolve(true);
+    };
+    script.onerror = () => reject(new Error("카카오맵 SDK 로드 실패"));
+    document.head.appendChild(script);
+  });
 }
 
 function initKakaoMap() {
   if (!mapElement.value || !window.kakao?.maps?.LatLng) {
-    return
+    return;
   }
 
-  const centerPlace = selectedPlaces.value[0] || travelCourseItems[0]
+  const centerPlace = selectedPlaces.value[0] || travelCourseItems[0];
   if (!centerPlace) {
-    return
+    return;
   }
 
   kakaoMap.value = new window.kakao.maps.Map(mapElement.value, {
     center: new window.kakao.maps.LatLng(centerPlace.lat, centerPlace.lng),
     level: 7,
-  })
+  });
 
-  mapReady.value = true
-  renderMap()
+  mapReady.value = true;
+  renderMap();
 }
 
 onMounted(async () => {
   try {
-    await loadKakaoMapSdk()
-    await nextTick()
+    await loadKakaoMapSdk();
+    await nextTick();
 
     if (window.kakao?.maps?.load) {
       window.kakao.maps.load(() => {
-        initKakaoMap()
-      })
-      return
+        initKakaoMap();
+      });
+      return;
     }
 
-    initKakaoMap()
+    initKakaoMap();
   } catch (error) {
-    loadError.value = error instanceof Error ? error.message : '카카오맵 로드 실패'
+    loadError.value =
+      error instanceof Error ? error.message : "카카오맵 로드 실패";
   }
-})
+});
 
 watch(selectedPlaces, () => {
-  renderMap()
-})
+  renderMap();
+});
 
 onBeforeUnmount(() => {
-  playbackToken += 1
-  clearMap()
-})
+  playbackToken += 1;
+  clearMap();
+});
 </script>
 
 <style scoped>
@@ -1255,30 +1656,49 @@ onBeforeUnmount(() => {
 
 .right-panel {
   width: 360px;
-  display:flex;
-  flex-direction:column;
-  gap:12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 .mini-map-panel {
   flex: 1 0 320px;
   min-height: 260px;
-  border-radius:8px;
-  overflow:hidden;
-  border:1px solid rgba(15,23,42,0.06);
-  background:#fff;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  background: #fff;
 }
-.kakao-map { width:100%; height:100%; min-height:260px; }
+.kakao-map {
+  width: 100%;
+  height: 100%;
+  min-height: 260px;
+}
 
 .info-panel {
-  background:#fff;
-  border-radius:8px;
-  padding:12px;
-  border:1px solid rgba(15,23,42,0.04);
+  background: #fff;
+  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.04);
 }
-.info-panel .route-summary p { margin:6px 0; color:#374151; }
-.controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
-.speed-label { align-self:center; color:#374151; margin-left:8px; }
-.speed-select { padding:6px; border-radius:6px; }
+.info-panel .route-summary p {
+  margin: 6px 0;
+  color: #374151;
+}
+.controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.speed-label {
+  align-self: center;
+  color: #374151;
+  margin-left: 8px;
+}
+.speed-select {
+  padding: 6px;
+  border-radius: 6px;
+}
 
 .tab-content {
   display: block;
@@ -1332,11 +1752,37 @@ onBeforeUnmount(() => {
   font-weight: 700;
 }
 
-.route-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-  flex-wrap: wrap;
+.trip-cta {
+  margin-top: 14px;
+}
+
+.start-trip-btn {
+  width: 100%;
+  background: #1d9e75;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.start-trip-btn:disabled {
+  background: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.stop-trip-btn {
+  width: 100%;
+  background: #e24b4a;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .btn-primary {
@@ -1389,6 +1835,164 @@ onBeforeUnmount(() => {
   line-height: 1.6;
 }
 
+.picker-block {
+  margin-top: 20px;
+}
+.picker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.picker-head h3 {
+  margin: 0;
+}
+.luna-rec-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #eeedfe;
+  color: #3c3489;
+  border: 1px solid #afa9ec;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.luna-rec-av {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #7f77dd;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+}
+.picker-filter {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.filter-chip {
+  font-size: 0.8rem;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 1px solid #dbe4f0;
+  background: #fff;
+  color: #64748b;
+  cursor: pointer;
+}
+.filter-chip.on {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #93c5fd;
+}
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.pick-card {
+  position: relative;
+  border-radius: 12px;
+  border: 1px solid #dbe4f0;
+  background: #fff;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.pick-card:hover {
+  border-color: #93c5fd;
+}
+.pick-card.sel {
+  border: 2px solid #2563eb;
+}
+.pick-thumb {
+  height: 96px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.pick-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pick-noimg {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+.pick-body {
+  padding: 9px 11px 11px;
+}
+.pick-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0 0 3px;
+}
+.pick-addr {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pick-cat {
+  display: inline-block;
+  font-size: 0.65rem;
+  padding: 1px 8px;
+  border-radius: 999px;
+  margin-top: 6px;
+}
+.cat-관광지 {
+  background: #faeeda;
+  color: #854f0b;
+}
+.cat-음식점 {
+  background: #fcebeb;
+  color: #a32d2d;
+}
+.cat-문화시설 {
+  background: #e1f5ee;
+  color: #0f6e56;
+}
+.cat-숙박 {
+  background: #eeedfe;
+  color: #3c3489;
+}
+.cat-쇼핑 {
+  background: #fbeaf0;
+  color: #993556;
+}
+.pick-order {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 2px solid #fff;
+  z-index: 2;
+}
+
 .course-list-block {
   margin-top: 20px;
 }
@@ -1397,25 +2001,6 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 12px;
-}
-
-.course-card {
-  padding: 12px;
-  border: 1px solid #dbe4f0;
-  border-radius: 12px;
-  background: #fff;
-  cursor: pointer;
-}
-
-.course-card.active {
-  border-color: #0056b3;
-  background: #eff6ff;
-}
-
-.course-card p {
-  margin: 6px 0 0;
-  color: #6b7280;
-  font-size: 0.9rem;
 }
 
 .status-text {
@@ -1493,8 +2078,12 @@ onBeforeUnmount(() => {
   border: 3px solid #94a3b8;
 }
 
-.dogam-front.rarity-SSR { border-color: #ef9f27; }
-.dogam-front.rarity-SR { border-color: #7f77dd; }
+.dogam-front.rarity-SSR {
+  border-color: #ef9f27;
+}
+.dogam-front.rarity-SR {
+  border-color: #7f77dd;
+}
 
 .dogam-img {
   height: 110px;
@@ -1540,7 +2129,9 @@ onBeforeUnmount(() => {
   color: #3c3489;
 }
 
-.dogam-front strong { font-size: 0.92rem; }
+.dogam-front strong {
+  font-size: 0.92rem;
+}
 .dogam-front p {
   margin: 4px 0 0;
   font-size: 0.72rem;
@@ -1815,14 +2406,28 @@ onBeforeUnmount(() => {
   z-index: 2;
   opacity: 0.7;
   background: var(--mtn);
-  clip-path: polygon(0 100%, 0 72%, 12% 38%, 24% 76%, 38% 25%, 52% 74%, 68% 34%, 82% 72%, 93% 42%, 100% 68%, 100% 100%);
+  clip-path: polygon(
+    0 100%,
+    0 72%,
+    12% 38%,
+    24% 76%,
+    38% 25%,
+    52% 74%,
+    68% 34%,
+    82% 72%,
+    93% 42%,
+    100% 68%,
+    100% 100%
+  );
 }
 
 .sky,
 .mountains,
 .ground-plane,
 .road-strip {
-  transition: background 0.9s ease, border-color 0.9s ease;
+  transition:
+    background 0.9s ease,
+    border-color 0.9s ease;
 }
 
 .horizon-zone {
@@ -1834,7 +2439,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   perspective: 340px;
   perspective-origin: 50% 0%;
-  z-index: 4;   
+  z-index: 4;
 }
 
 .ground-plane {
@@ -1845,7 +2450,11 @@ onBeforeUnmount(() => {
   height: 520%;
   transform: translateX(-50%) rotateX(74deg);
   transform-origin: top center;
-  background: repeating-linear-gradient(to bottom, var(--grass) 0 90px, var(--grass2) 90px 180px);
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--grass) 0 90px,
+    var(--grass2) 90px 180px
+  );
   animation: ground-roll 0.62s linear infinite paused;
 }
 
@@ -1868,7 +2477,11 @@ onBeforeUnmount(() => {
   height: 100%;
   width: 9px;
   transform: translateX(-50%);
-  background: repeating-linear-gradient(to bottom, var(--dash) 0 52px, transparent 52px 122px);
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--dash) 0 52px,
+    transparent 52px 122px
+  );
 }
 
 .drive-canvas.playing .ground-plane {
@@ -1876,7 +2489,9 @@ onBeforeUnmount(() => {
 }
 
 @keyframes ground-roll {
-  to { background-position-y: 180px; }
+  to {
+    background-position-y: 180px;
+  }
 }
 
 .tree {
@@ -1892,23 +2507,43 @@ onBeforeUnmount(() => {
   animation: 3.4s ease-in infinite paused;
 }
 
-.tree-l { animation-name: tree-pass-l; }
-.tree-r { animation-name: tree-pass-r; }
+.tree-l {
+  animation-name: tree-pass-l;
+}
+.tree-r {
+  animation-name: tree-pass-r;
+}
 
 .drive-canvas.playing .tree {
   animation-play-state: running;
 }
 
 @keyframes tree-pass-l {
-  0% { transform: translate(-16px, -6px) scale(0.06); opacity: 0; }
-  10% { opacity: 1; }
-  100% { transform: translate(-300px, 190px) scale(2.1); opacity: 1; }
+  0% {
+    transform: translate(-16px, -6px) scale(0.06);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-300px, 190px) scale(2.1);
+    opacity: 1;
+  }
 }
 
 @keyframes tree-pass-r {
-  0% { transform: translate(16px, -6px) scale(0.06); opacity: 0; }
-  10% { opacity: 1; }
-  100% { transform: translate(300px, 190px) scale(2.1); opacity: 1; }
+  0% {
+    transform: translate(16px, -6px) scale(0.06);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(300px, 190px) scale(2.1);
+    opacity: 1;
+  }
 }
 
 .vehicle-static {
@@ -1965,8 +2600,14 @@ onBeforeUnmount(() => {
   gap: 2px;
 }
 
-.hud-left span { font-size: 0.75rem; opacity: 0.85; }
-.hud-left strong { font-size: 1.05rem; font-weight: 600; }
+.hud-left span {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+.hud-left strong {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
 
 .hud-right {
   background: rgba(18, 26, 40, 0.68);
@@ -2006,8 +2647,12 @@ onBeforeUnmount(() => {
   animation: delta-float 1.4s ease forwards;
 }
 
-.hud-stats em.up { color: #7ee2b8; }
-.hud-stats em.down { color: #ff9b9b; }
+.hud-stats em.up {
+  color: #7ee2b8;
+}
+.hud-stats em.down {
+  color: #ff9b9b;
+}
 
 .hud-bottom {
   right: 12%;
@@ -2046,23 +2691,43 @@ onBeforeUnmount(() => {
 }
 
 @keyframes dash-move {
-  to { background-position-y: 52px; }
+  to {
+    background-position-y: 52px;
+  }
 }
 
 @keyframes scenery-approach {
-  0% { transform: translateY(-20%) scale(0.35); opacity: 0; }
-  15% { opacity: 1; }
-  100% { transform: translateY(380%) scale(2); opacity: 0; }
+  0% {
+    transform: translateY(-20%) scale(0.35);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(380%) scale(2);
+    opacity: 0;
+  }
 }
 
 @keyframes car-bob {
-  50% { transform: translateY(-3px) rotate(0.5deg); }
+  50% {
+    transform: translateY(-3px) rotate(0.5deg);
+  }
 }
 
 @keyframes delta-float {
-  0% { opacity: 0; transform: translateY(4px); }
-  20% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-8px); }
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
 }
 
 @media (max-width: 980px) {
@@ -2075,7 +2740,7 @@ onBeforeUnmount(() => {
   }
 
   .mini-map-panel {
-    flex-basis: 280px;  
+    flex-basis: 280px;
   }
 }
 </style>
