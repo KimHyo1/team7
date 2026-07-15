@@ -91,39 +91,15 @@
     </main>
 
     <!-- 4. 챗봇 플로팅 기능 -->
-    <div class="chatbot-container">
-      <!-- 챗봇 창 (열렸을 때) -->
-      <div v-if="isChatOpen" class="chat-window">
-        <div class="chat-header">
-          <h4>🤖 LocalHub AI 챗봇</h4>
-          <button @click="isChatOpen = false">X</button>
-        </div>
-        <div class="chat-body">
-          <div class="message bot">안녕하세요! 구미 지역에 대해 궁금한 점을 물어보세요. (예: 금오산 맛집 알려줘)</div>
-          <!-- 대화 내용 추가될 영역 -->
-        </div>
-        <div class="chat-input">
-          <input type="text" placeholder="메시지를 입력하세요..." />
-          <button>전송</button>
-        </div>
-      </div>
-      
-      <!-- 챗봇 플로팅 버튼 (닫혀있을 때) -->
-      <button v-else @click="isChatOpen = true" class="chat-floating-btn">
-        💬 챗봇
-      </button>
-    </div>
+    <ChatbotPanel />
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue';
+import ChatbotPanel from './features/chat/ChatbotPanel.vue';
 
-// 탭 상태 관리 ('map' 또는 'community')
 const currentTab = ref('map');
-
-// 챗봇 창 열림/닫힘 상태 관리
-const isChatOpen = ref(false);
 </script>
 
 <style scoped>
