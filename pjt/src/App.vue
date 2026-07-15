@@ -11,6 +11,7 @@
       </div>
     </header>
 
+<<<<<<< pjt/src/App.vue
     <!-- tabs -->
     <nav class="nav-tabs">
       <button :class="{ active: currentTab === 'map' }" @click="currentTab = 'map'">🗺️ AI 여행 코스 & 지도</button>
@@ -65,6 +66,40 @@
       </aside>
     </main>
 
+<<<<<<< pjt/src/App.vue
+    <template v-else>
+      <div style="max-width:1280px;margin:20px auto 0;padding:0 24px;">
+        <WeatherTravelPage @close="showWeatherPage = false" />
+      </div>
+    </template>
+
+      <!-- Weather modal / panel (non-routing) -->
+      <div v-if="weatherOpen" class="weather-overlay">
+        <div class="weather-panel">
+          <div class="weather-header">
+            <h3>여행 날씨 검색</h3>
+            <button class="btn-secondary" @click="weatherOpen = false">닫기</button>
+          </div>
+
+          <div class="weather-search">
+            <input v-model="weatherLocation" placeholder="지역명 입력 (예: 구미)" />
+            <button class="btn-primary" @click="loadWeather(weatherLocation)">검색</button>
+          </div>
+
+          <div class="weather-body">
+            <div v-if="weatherLoading">날씨 정보를 가져오는 중입니다 ☁️</div>
+            <div v-else-if="weatherError">{{ weatherError }}</div>
+            <div v-else-if="!weatherData">검색어를 입력하고 검색해보세요.</div>
+            <div v-else class="weather-results">
+              <WeatherCard :weather="weatherData" />
+              <TravelScore v-if="travelScore" :scoreData="travelScore" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ChatbotWidget
+=======
     <!-- map view -->
     <main class="main-content" v-else>
       <MapSection />
@@ -72,6 +107,7 @@
 
     <!-- chatbot always present (bound to community chat state) -->
     <ChatbotWidget
+>>>>>>> pjt/src/App.vue
       :messages="chatMessages"
       :is-open="chatOpen"
       :input-value="chatInput"
@@ -79,6 +115,9 @@
       @update:input-value="chatInput = $event"
       @send-message="sendChatMessage"
     />
+
+      <button class="weather-page-floating" @click="showWeatherPage = true">여행 페이지</button>
+      <button class="weather-floating" @click="(weatherOpen = !weatherOpen); if (weatherOpen) loadWeather()">날씨</button>
   </div>
 </template>
 
@@ -89,7 +128,14 @@ import CommunityBoard from './components/CommunityBoard.vue'
 import PostForm from './components/PostForm.vue'
 import PostDetail from './components/PostDetail.vue'
 import ChatbotWidget from './components/ChatbotWidget.vue'
+import { getLocalHubReply } from './services/openai'
+import WeatherCard from './components/WeatherCard.vue'
+import TravelScore from './components/TravelScore.vue'
+import WeatherTravelPage from './components/WeatherTravelPage.vue'
+import { fetchCurrentWeather } from './services/weather'
+import { calculateTravelScore } from './utils/travelScore'
 import { getLocalHubReply } from './services/openai' // 있으면 사용, 없으면 비동작 허용
+
 
 // Tab (master)
 const currentTab = ref('map')
@@ -107,6 +153,15 @@ const selectedPostId = ref(null)
 const chatOpen = ref(false)
 const chatInput = ref('')
 const chatMessages = ref([{ role: 'bot', text: '안녕하세요! 구미의 익명 커뮤니티에 오신 걸 환영합니다. 맛집, 후기, 지역 정보를 자유롭게 나눠보세요.' }])
+
+// Weather page state (minimal, non-routing fallback)
+const weatherOpen = ref(false)
+const weatherLocation = ref('구미')
+const weatherLoading = ref(false)
+const weatherError = ref('')
+const weatherData = ref(null)
+const travelScore = ref(null)
+const showWeatherPage = ref(false)
 
 const initialPosts = [
   {
@@ -179,6 +234,28 @@ function editPost(post) { editingId.value = post.id; form.value = { title: post.
 function deletePost(post) { const password = window.prompt('삭제하려면 비밀번호를 입력하세요'); if (password === post.password) { boardPosts.value = boardPosts.value.filter((item) => item.id !== post.id); persistPosts(); selectedPostId.value = boardPosts.value[0]?.id || null } else { window.alert('비밀번호가 일치하지 않습니다.') } }
 function likePost(post) { const target = boardPosts.value.find((item) => item.id === post.id); if (target) { target.likes += 1; persistPosts() } }
 function addComment({ postId, author, content }) { const target = boardPosts.value.find((post) => post.id === postId); if (!target || !author || !content) return; target.comments.push({ id: Date.now(), author, content, createdAt: new Date().toLocaleDateString('ko-KR') }); persistPosts() }
+<<<<<<< pjt/src/App.vue
+async function sendChatMessage() { const message = chatInput.value.trim(); if (!message) return; chatMessages.value.push({ role: 'user', text: message }); chatInput.value = ''; const reply = await getLocalHubReply(message, { posts: boardPosts.value, categories }); chatMessages.value.push({ role: 'bot', text: reply }) }
+
+async function loadWeather(location = weatherLocation.value) {
+  weatherError.value = ''
+  weatherData.value = null
+  travelScore.value = null
+  if (!location) { weatherError.value = '해당 지역 정보를 찾을 수 없습니다.'; return }
+  const key = import.meta.env.VITE_WEATHER_API_KEY
+  if (!key) { weatherError.value = 'API 키가 설정되지 않았습니다.'; return }
+  weatherLoading.value = true
+  try {
+    const data = await fetchCurrentWeather(location, key)
+    if (!data || !data.city) { weatherError.value = '해당 지역 정보를 찾을 수 없습니다.'; return }
+    weatherData.value = data
+    travelScore.value = calculateTravelScore({ temp: data.temp, weather: data.weather, rain: data.rain })
+  } catch (err) {
+    console.error(err)
+    weatherError.value = err?.message || '날씨 정보를 불러오지 못했습니다.'
+  } finally {
+    weatherLoading.value = false
+=======
 
 async function sendChatMessage() {
   const message = chatInput.value.trim()
@@ -190,6 +267,7 @@ async function sendChatMessage() {
     chatMessages.value.push({ role: 'bot', text: reply })
   } catch {
     chatMessages.value.push({ role: 'bot', text: '응답 생성 중 오류가 발생했습니다.' })
+>>>>>>> pjt/src/App.vue
   }
 }
 </script>
@@ -239,4 +317,146 @@ async function sendChatMessage() {
   .main-layout { grid-template-columns: 1fr; padding: 0 12px 24px; }
   .main-content { margin: 12px; }
 }
+<<<<<<< pjt/src/App.vue
+
+.btn-secondary {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.small {
+  padding: 6px 10px;
+  font-size: 0.9rem;
+}
+
+/* Removed map/travel UI styles per request */
+
+.board-layout {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+
+.post-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.post-detail-card h3 {
+  margin-top: 0;
+}
+
+.chatbot-container {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+}
+
+.chat-floating-btn {
+  border: none;
+  border-radius: 999px;
+  background: #0f766e;
+  color: white;
+  padding: 14px 18px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(15, 118, 110, 0.25);
+}
+
+.chat-window {
+  width: 320px;
+  height: 460px;
+  border-radius: 16px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 16px 30px rgba(15, 23, 42, 0.15);
+  overflow: hidden;
+}
+
+.chat-header {
+  background: #0f766e;
+  color: white;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.chat-header button {
+  border: none;
+  background: transparent;
+  color: white;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.chat-body {
+  flex: 1;
+  padding: 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #f8fafc;
+}
+
+.message {
+  padding: 8px 10px;
+  border-radius: 10px;
+  max-width: 90%;
+}
+
+.message.bot {
+  background: #e2e8f0;
+  align-self: flex-start;
+}
+
+.message.user {
+  background: #dbeafe;
+  align-self: flex-end;
+}
+
+.chat-input {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.card-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.recommendation-summary {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .board-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chat-input input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+.chat-input button { background: #0056b3; color: white; border: none; padding: 0 10px; margin-left: 5px; border-radius: 4px; cursor: pointer; }
+</style>
+
+<style scoped>
+.weather-overlay { position: fixed; inset: 0; display:flex; align-items:center; justify-content:center; background: rgba(2,6,23,0.45); z-index:1200 }
+.weather-panel { width: min(920px, 96%); background: linear-gradient(180deg,#ffffff 0%, #f8fafc 100%); border-radius: 16px; padding: 18px; box-shadow: 0 20px 60px rgba(2,6,23,0.3); }
+.weather-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px }
+.weather-search { display:flex; gap:8px; margin-bottom:12px }
+.weather-search input { flex:1; padding:10px; border-radius:10px; border:1px solid #e6edf5 }
+.weather-body { display:flex; gap:16px; flex-wrap:wrap }
+.weather-results { display:flex; gap:16px; align-items:flex-start }
+.weather-floating { position: fixed; right: 24px; bottom: 96px; z-index: 1300; border-radius: 999px; padding: 10px 14px; background:#ff7ab6; color:white; border:none; box-shadow:0 10px 30px rgba(255,122,182,0.18); cursor:pointer }
+.weather-page-floating { position: fixed; right: 24px; bottom: 150px; z-index: 1300; border-radius: 10px; padding: 8px 12px; background:#0f766e; color:white; border:none; box-shadow:0 8px 20px rgba(15,118,110,0.18); cursor:pointer }
+=======
+>>>>>>> pjt/src/App.vue
 </style>
