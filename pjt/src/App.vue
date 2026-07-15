@@ -114,13 +114,14 @@
 </template>
 
 <script setup>
+import { openaiChat } from './services/openai'
+import { loadLocalDatasets, retrieveRelevantSnippet } from './utils/localsearch'
 import { computed, onMounted, ref } from 'vue'
 import MapSection from './components/MapSection.vue'
 import CommunityBoard from './components/CommunityBoard.vue'
 import PostForm from './components/PostForm.vue'
 import PostDetail from './components/PostDetail.vue'
 import ChatbotWidget from './components/ChatbotWidget.vue'
-import { getLocalHubReply } from './services/openai'
 import WeatherCard from './components/WeatherCard.vue'
 import TravelScore from './components/TravelScore.vue'
 import WeatherTravelPage from './components/WeatherTravelPage.vue'
@@ -143,6 +144,7 @@ const selectedPostId = ref(null)
 const chatOpen = ref(false)
 const chatInput = ref('')
 const chatMessages = ref([{ role: 'bot', text: '안녕하세요! 구미의 익명 커뮤니티에 오신 걸 환영합니다. 맛집, 후기, 지역 정보를 자유롭게 나눠보세요.' }])
+const datasets = ref({})
 
 // Weather page state
 const weatherOpen = ref(false)
@@ -180,7 +182,8 @@ const initialPosts = [
   }
 ]
 
-onMounted(() => {
+onMounted(async () => {
+  datasets.value = await loadLocalDatasets()
   const storedPosts = localStorage.getItem('localhub-posts')
   boardPosts.value = storedPosts ? JSON.parse(storedPosts) : initialPosts
   if (boardPosts.value.length) { selectedPostId.value = boardPosts.value[0].id }
@@ -246,17 +249,58 @@ async function loadWeather(location = weatherLocation.value) {
   }
 }
 
+function detectIntent(text) {
+  const lower = text.toLowerCase();
+  if ((lower.includes('추천') || lower.includes('추천해')) && (lower.includes('관광') || lower.includes('권역') || lower.includes('여행'))) {
+    return '관광지 추천';
+  }
+  if (lower.includes('축제') || lower.includes('일정') || lower.includes('행사')) {
+    return '축제 일정';
+  }
+  if (lower.includes('맛집') || lower.includes('음식점') || lower.includes('현지 음식')) {
+    return '모범 음식점';
+  }
+  if (lower.includes('게시판') || lower.includes('글') || lower.includes('검색')) {
+    return '커뮤니티 게시글 검색';
+  }
+  return '일반 지역 질의';
+}
+
 async function sendChatMessage() {
   const message = chatInput.value.trim()
   if (!message) return
+  
   chatMessages.value.push({ role: 'user', text: message })
   chatInput.value = ''
+  
   try {
-    const reply = await getLocalHubReply?.(message, { posts: boardPosts.value, categories }) || '현재 AI 응답을 사용할 수 없습니다.'
-    chatMessages.value.push({ role: 'bot', text: reply })
+    const intent = detectIntent(message)
+    const snippet = retrieveRelevantSnippet(datasets.value, message, 5)
+    
+    console.log('[로컬 검색 결과]:', snippet);
+    let combinedPrompt = `[지시사항]\n당신은 구미 지역 정보를 제공하는 친절한 AI 어시스턴트입니다. 응답은 한국어로 자연스럽게 작성하세요.\n`;
+    
+    if (!snippet) {
+      combinedPrompt += `현재 사용자 질문에 해당하는 로컬 데이터가 없습니다. 당신의 일반적인 지식을 바탕으로 구미에 대해 안내해주세요.\n\n`;
+    } else {
+      combinedPrompt += `아래의 '로컬 데이터 요약'을 바탕으로 질문에 답변해주세요.\n\n`;
+    }
+
+    combinedPrompt += `[사용자 질문]: ${message}\n`;
+    combinedPrompt += `[요청유형]: ${intent}\n`;
+    combinedPrompt += `[로컬 데이터 요약]:\n${snippet || '데이터 없음'}`;
+
+    // 배열 안에 오직 'user' 역할 하나만 넣어서 보냅니다.
+    const reply = await openaiChat([
+      { role: 'user', content: combinedPrompt }
+    ])
+    
+    const replyText = typeof reply === 'string' ? reply.trim() : (reply ? JSON.stringify(reply) : '')
+    chatMessages.value.push({ role: 'bot', text: replyText || '응답을 찾지 못했습니다.' })
   } catch (err) {
+    // 💡 어떤 에러인지 화면에 직접 띄워주도록 수정하여 앞으로 디버깅이 쉬워집니다.
     console.error('sendChatMessage error', err)
-    chatMessages.value.push({ role: 'bot', text: '응답 생성 중 오류가 발생했습니다.' })
+    chatMessages.value.push({ role: 'bot', text: `응답 생성 중 오류가 발생했습니다. (${err.message})` })
   }
 }
 </script>
