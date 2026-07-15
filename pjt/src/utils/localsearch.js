@@ -10,12 +10,20 @@ export async function loadLocalDatasets() {
     '/data/구미_경북권_축제공연행사.json'
   ];
 
-  const datasets = {};
+const datasets = {};
   await Promise.all(
     paths.map(async (path) => {
       try {
         const res = await fetch(path);
-        datasets[path] = await res.json();
+        const data = await res.json();
+        // JSON이 { items: [...] } 형태이면 내부 배열을 사용
+        if (Array.isArray(data)) {
+          datasets[path] = data;
+        } else if (Array.isArray(data.items)) {
+          datasets[path] = data.items;
+        } else {
+          datasets[path] = [];
+        }
       } catch (error) {
         console.error('데이터 로드 실패:', path, error);
         datasets[path] = [];
@@ -27,7 +35,8 @@ export async function loadLocalDatasets() {
 }
 
 export function retrieveRelevantSnippet(datasets, query, limit = 5) {
-  const q = query.toLowerCase();
+  // "맛집 있어?" -> ["맛집", "있어?"] 처럼 단어로 쪼갭니다.
+  const keywords = query.toLowerCase().split(' ').filter(w => w.length > 0);
   const snippets = [];
 
   Object.values(datasets).forEach((items) => {
@@ -35,15 +44,19 @@ export function retrieveRelevantSnippet(datasets, query, limit = 5) {
 
     for (const item of items) {
       const text = [
-        item.name || item.title || '',
-        item.description || item.소개 || '',
-        item.address || item.주소 || ''
-      ].join(' ').toLowerCase();
+        item.name, item.title, item.description, item.overview,
+        item.소개, item.address, item.주소, item.addr1, item.addr2
+      ].filter(Boolean).join(' ').toLowerCase();
 
-      if (text.includes(q) || snippets.length < limit / 2) {
+      // 키워드 중 하나라도 포함되어 있으면 가져옵니다! (예: "맛집" 매칭)
+      const isMatch = keywords.some(kw => text.includes(kw));
+
+      if (isMatch) {
         snippets.push({
-          title: item.name || item.title || '정보',
-          short: (item.description || item.소개 || '').slice(0, 160),
+          title: item.name || item.title || item.addr1 || '정보',
+          short: (
+            item.description || item.overview || item.소개 || item.addr1 || item.addr2 || ''
+          ).slice(0, 100),
         });
       }
 
@@ -51,17 +64,7 @@ export function retrieveRelevantSnippet(datasets, query, limit = 5) {
     }
   });
 
-  if (snippets.length === 0) {
-    Object.values(datasets).forEach((items) => {
-      if (!Array.isArray(items)) return;
-      items.slice(0, 2).forEach((item) => {
-        snippets.push({
-          title: item.name || item.title || '정보',
-          short: (item.description || item.소개 || '').slice(0, 100),
-        });
-      });
-    });
-  }
+  // 🚨 기존에 있던 '검색결과 0개일 때 강제로 데이터 넣는 로직'을 완전히 삭제했습니다!
 
   return snippets
     .slice(0, limit)

@@ -86,49 +86,38 @@ async function sendMessage() {
   query.value = '';
   loading.value = true;
 
-  const intent = detectIntent(userText);
-  const snippet = retrieveRelevantSnippet(datasets, userText, 5);
-
-  const systemPrompt = `
-당신은 구미 지역 정보를 제공하는 AI 어시스턴트입니다.
-사용자의 질문에 답할 때, 가능한 한 제공된 지역 데이터 요약만 참고하고,
-추천 요청 시에는 항목별 위치와 간단한 이유를 함께 제시하세요.
-응답은 한국어로 작성합니다.
-`;
-
-  let userPrompt = `
-질문: ${userText}
-요청 유형: ${intent}
-로컬 데이터 요약:
-${snippet}
-`;
-
-  if (intent === '커뮤니티 게시글 검색') {
-    userPrompt += `
-참고: 현재 로컬 데이터에는 커뮤니티 게시글이 포함되어 있지 않습니다.
-대신 구미 지역 관련 정보로 답변해 주세요.
-`;
-  }
-
   try {
-    const answer = await openaiChat(
-      [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt }
-      ],
-      { max_tokens: 500, temperature: 0.7 }
-    );
+    const intent = detectIntent(userText);
+    const snippet = retrieveRelevantSnippet(datasets, userText, 5);
+    console.log('[CHAT] 검색된 데이터 요약:', snippet);
 
-    messages.value.push({ role: 'bot', text: answer });
-  } catch (error) {
-    messages.value.push({
-      role: 'bot',
-      text: `죄송합니다. 응답 중 오류가 발생했습니다. (${error.message})`
-    });
+    // 🚨 system 역할을 쓰지 못하므로, 하나의 텍스트로 모두 합칩니다.
+    let combinedPrompt = `[지시사항]\n당신은 구미 지역 정보를 제공하는 친절한 AI 어시스턴트입니다. 응답은 한국어로 자연스럽게 작성하세요.\n`;
+    
+    if (!snippet) {
+      combinedPrompt += `현재 사용자 질문에 해당하는 로컬 데이터가 없습니다. 당신의 일반적인 지식을 바탕으로 구미에 대해 안내해주세요.\n\n`;
+    } else {
+      combinedPrompt += `아래의 '로컬 데이터 요약'을 바탕으로 질문에 답변해주세요.\n\n`;
+    }
+
+    combinedPrompt += `[사용자 질문]: ${userText}\n`;
+    combinedPrompt += `[로컬 데이터 요약]:\n${snippet || '데이터 없음'}`;
+
+    // 배열 안에 오직 'user' 하나만 넣어서 보냅니다!
+    const answer = await openaiChat([
+      { role: 'user', content: combinedPrompt }
+    ]);
+
+    const replyText = (answer && answer.trim()) ? answer.trim() : '요청은 접수했지만 적절한 답을 찾지 못했습니다.';
+    messages.value.push({ role: 'bot', text: replyText });
+  } catch (err) {
+    console.error('[CHAT] 에러:', err);
+    messages.value.push({ role: 'bot', text: `죄송합니다. 응답 중 오류가 발생했습니다. (${err.message})` });
   } finally {
     loading.value = false;
   }
 }
+
 </script>
 
 <style scoped>
