@@ -20,40 +20,43 @@
         <div
           class="drive-canvas"
           :class="{ playing: isPlaying }"
+          :data-phase="scenePhase"
           :style="{ '--drive-speed': driveSpeed }"
         >
             <!-- 배경 레이어 -->
             <div class="sky"></div>
+            <div class="sun"></div>
             <div class="mountains"></div>
-            <div class="horizon"></div>
-
-            <!-- 좌우 풍경(나무/표지판 반복) -->
-            <div class="scenery scenery-left">
-              <div v-for="n in SCENE_COUNT" :key="`left-${n}`" class="scenery-item"></div>
-            </div>
-            <div class="scenery scenery-right">
-              <div v-for="n in SCENE_COUNT" :key="`right-${n}`" class="scenery-item"></div>
-            </div>
-
-            <!-- 원근감 도로 -->
-            <div class="road">
-              <div class="road-surface"></div>
-              <div class="center-line"></div>
-              <div class="guard guard-left"></div>
-              <div class="guard guard-right"></div>
-            </div>
-
-            <!-- 차량(뒤에서 보는 뒷모습, CSS로 구성) -->
-            <div class="vehicle-static" aria-hidden="true">
-              <div class="car-body">
-                <div class="rear-glass"></div>
-                <div class="rear-lights rear-lights-left"></div>
-                <div class="rear-lights rear-lights-right"></div>
-                <div class="bumper"></div>
-                <div class="wheel wheel-left"></div>
-                <div class="wheel wheel-right"></div>
-                <div class="car-shadow"></div>
+            <div class="horizon-zone">
+              <div class="ground-plane">
+                <div class="road-strip">
+                  <div class="center-dash"></div>
+                </div>
               </div>
+            </div>
+
+            <svg class="tree tree-l" style="animation-delay: -0.4s" viewBox="0 0 44 60" aria-hidden="true"><rect x="19" y="42" width="6" height="16" fill="#6b4a32"/><polygon points="22,2 40,30 4,30" fill="#2f6b3d"/><polygon points="22,16 42,46 2,46" fill="#3a7d49"/></svg>
+            <svg class="tree tree-l" style="animation-delay: -1.5s" viewBox="0 0 44 60" aria-hidden="true"><rect x="19" y="42" width="6" height="16" fill="#6b4a32"/><polygon points="22,2 40,30 4,30" fill="#2f6b3d"/><polygon points="22,16 42,46 2,46" fill="#3a7d49"/></svg>
+            <svg class="tree tree-l" style="animation-delay: -2.6s" viewBox="0 0 44 60" aria-hidden="true"><rect x="19" y="42" width="6" height="16" fill="#6b4a32"/><polygon points="22,2 40,30 4,30" fill="#2f6b3d"/><polygon points="22,16 42,46 2,46" fill="#3a7d49"/></svg>
+            <svg class="tree tree-r" style="animation-delay: -1.0s" viewBox="0 0 44 60" aria-hidden="true"><rect x="19" y="42" width="6" height="16" fill="#6b4a32"/><polygon points="22,2 40,30 4,30" fill="#2f6b3d"/><polygon points="22,16 42,46 2,46" fill="#3a7d49"/></svg>
+            <svg class="tree tree-r" style="animation-delay: -2.1s" viewBox="0 0 44 60" aria-hidden="true"><rect x="19" y="42" width="6" height="16" fill="#6b4a32"/><polygon points="22,2 40,30 4,30" fill="#2f6b3d"/><polygon points="22,16 42,46 2,46" fill="#3a7d49"/></svg>
+            <svg class="tree tree-r" style="animation-delay: -3.1s" viewBox="0 0 44 60" aria-hidden="true"><rect x="19" y="42" width="6" height="16" fill="#6b4a32"/><polygon points="22,2 40,30 4,30" fill="#2f6b3d"/><polygon points="22,16 42,46 2,46" fill="#3a7d49"/></svg>
+            <!-- 차량(뒤에서 보는 뒷모습, SVG로 구성) -->
+            <div class="vehicle-static" aria-hidden="true">
+              <svg class="car-svg" width="160" height="82" viewBox="0 0 170 86" aria-hidden="true">
+                <rect x="18" y="18" width="134" height="52" rx="16" fill="#26313f"/>
+                <rect x="24" y="6" width="122" height="34" rx="14" fill="#1c2530"/>
+                <rect x="34" y="11" width="102" height="20" rx="8" fill="#5d7ea0"/>
+                <rect x="34" y="11" width="102" height="8" rx="4" fill="#7fa2c4"/>
+                <rect x="24" y="52" width="26" height="11" rx="4" fill="#e24b4a"/>
+                <rect x="120" y="52" width="26" height="11" rx="4" fill="#e24b4a"/>
+                <rect x="62" y="54" width="46" height="14" rx="3" fill="#f5f2e8"/>
+                <text x="85" y="65" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#26313f">GUMI 7</text>
+                <rect x="18" y="66" width="134" height="8" rx="4" fill="#141b24"/>
+                <rect x="26" y="70" width="24" height="14" rx="6" fill="#0c1117"/>
+                <rect x="120" y="70" width="24" height="14" rx="6" fill="#0c1117"/>
+              </svg>
+              <div class="car-shadow"></div>
             </div>
 
             <!-- 상단 HUD -->
@@ -66,6 +69,11 @@
                 <span class="status-dot" :class="{ active: isPlaying }"></span>
                 {{ drivingStatus }} · {{ playProgress }}
               </div>
+              <div class="hud-stats">
+                <span class="stat">😊 {{ happiness }}<em v-if="statDelta.h" :class="statDelta.h > 0 ? 'up' : 'down'">{{ statDelta.h > 0 ? '+' : '' }}{{ statDelta.h }}</em></span>
+                <span class="stat">😴 {{ fatigue }}<em v-if="statDelta.f" :class="statDelta.f < 0 ? 'up' : 'down'">{{ statDelta.f > 0 ? '+' : '' }}{{ statDelta.f }}</em></span>
+                <span class="stat">💰 {{ remainingBudget.toLocaleString() }}<em v-if="statDelta.m" :class="statDelta.m > 0 ? 'up' : 'down'">{{ statDelta.m > 0 ? '+' : '' }}{{ statDelta.m.toLocaleString() }}</em></span>
+              </div>
             </div>
 
             <!-- 하단 진행률 HUD -->
@@ -77,6 +85,41 @@
               <div class="drive-progress">
                 <div class="progress-inner" :style="{ width: drivingProgressPercent + '%' }"></div>
               </div>
+            </div>
+
+            <div v-if="eventOpen && activeEvent" class="event-overlay">
+              <div class="event-card">
+                <h3>{{ activeEvent.title }}</h3>
+                <p>{{ activeEvent.desc }}</p>
+                <div class="event-actions">
+                  <button
+                    v-for="c in activeEvent.choices"
+                    :key="c.label"
+                    class="event-btn"
+                    @click="chooseEvent(c)"
+                  >
+                    {{ c.label }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="photo-spot" :class="{ on: photoOpen }">
+              <h4>📸 포토 스팟 발견!</h4>
+              <p>마커가 초록 구간일 때 촬영하세요</p>
+              <div class="photo-bar">
+                <div class="photo-zone"></div>
+                <div class="photo-mark" :style="{ left: 'calc(' + photoMarkerX + '% - 3px)' }"></div>
+              </div>
+              <div class="photo-foot">
+                <span class="photo-res">{{ photoResult }}</span>
+                <button class="event-btn" @click="shootPhoto">촬영</button>
+              </div>
+            </div>
+
+            <div class="luna-bubble" :class="{ on: lunaVisible }">
+              <div class="luna-avatar">루</div>
+              <div class="luna-text">{{ lunaText }}</div>
             </div>
           </div>
       </section>
@@ -193,16 +236,27 @@
     </div>
 
     <!-- 도착 시 표시되는 간단한 정보 모달 -->
-    <div v-if="arrivalShown" class="arrival-modal" style="position:fixed; left:50%; top:18%; transform:translateX(-50%); z-index:1500; background:#fff; border-radius:12px; padding:16px; box-shadow:0 12px 36px rgba(2,6,23,0.35); width:min(680px,92%);">
-      <div style="display:flex; gap:12px; align-items:flex-start;">
-        <img :src="arrivalInfo.image || '/assets/default-place.png'" alt="" style="width:140px; height:100px; object-fit:cover; border-radius:8px;"/>
-        <div style="flex:1;">
-          <h3 style="margin:0 0 6px;">{{ arrivalInfo.name }}</h3>
-          <p style="margin:0 0 8px; color:#374151;">{{ arrivalInfo.description || '간단한 지역 설명이 여기에 표시됩니다.' }}</p>
-          <div style="display:flex; gap:8px;">
-            <button class="btn-primary" @click="closeArrivalAndContinue">계속</button>
-            <button class="btn-secondary" @click="closeArrivalSilently">닫기</button>
+    <div v-if="arrivalShown" class="dogam-overlay">
+      <div class="dogam-card-wrap">
+        <h3 class="dogam-title">{{ arrivalInfo.isNew ? '새로운 장소 발견!' : '다시 방문했어요' }}</h3>
+        <div class="dogam-flip" :class="{ revealed: cardRevealed }">
+          <div class="dogam-inner">
+            <div class="dogam-face dogam-back">?</div>
+            <div class="dogam-face dogam-front" :class="'rarity-' + arrivalInfo.rarity">
+              <div class="dogam-img">
+                <img v-if="arrivalInfo.image" :src="arrivalInfo.image" alt="" />
+                <div v-else class="dogam-noimg">이미지 없음</div>
+              </div>
+              <span class="dogam-badge">{{ arrivalInfo.rarity }}</span>
+              <strong>{{ arrivalInfo.name }}</strong>
+              <p>{{ arrivalInfo.description }}</p>
+              <em>도감 {{ arrivalInfo.count }} / {{ totalPlaces }} 등록</em>
+            </div>
           </div>
+        </div>
+        <div class="dogam-actions">
+          <button class="btn-primary" @click="closeArrivalAndContinue">계속 이동</button>
+          <button class="btn-secondary" @click="closeArrivalSilently">닫기</button>
         </div>
       </div>
     </div>
@@ -215,7 +269,6 @@ import travelCourseJson from '../data/구미_경북권_여행코스.json'
 import attractionJson from '../data/구미_경북권_관광지.json'
 import festivalJson from '../data/구미_경북권_축제공연행사.json'
 
-const SCENE_COUNT = 8
 const promptText = ref('')
 const currentIndex = ref(0)
 const selectedIds = ref([])
@@ -229,6 +282,21 @@ const mapReady = ref(false)
 const isSimulating = ref(false)
 const currentPhase = ref('오전')
 const remainingBudget = ref(50000)
+const happiness = ref(60)
+const fatigue = ref(20)
+const statDelta = ref({ h: 0, f: 0, m: 0, key: 0 })
+
+function applyStats({ h = 0, f = 0, m = 0 }) {
+  happiness.value = Math.max(0, Math.min(100, happiness.value + h))
+  fatigue.value = Math.max(0, Math.min(100, fatigue.value + f))
+  remainingBudget.value += m
+  statDelta.value = { h, f, m, key: Date.now() }
+  setTimeout(() => {
+    if (statDelta.value.key && Date.now() - statDelta.value.key >= 1400) {
+      statDelta.value = { h: 0, f: 0, m: 0, key: 0 }
+    }
+  }, 1500)
+}
 const simulationLog = ref([])
 
 // --- animation & route control refs ---
@@ -247,9 +315,112 @@ const SIM_MS_PER_MIN = 800
 // --- start + arrival UI ---
 const startPlaceId = ref(null)
 const tempStartPlace = ref(null) // if user uses map-center start
+const DOGAM_KEY = 'localhub-dogam'
+const dogamIds = ref(JSON.parse(localStorage.getItem(DOGAM_KEY) || '[]'))
+const cardRevealed = ref(false)
 const arrivalInfo = ref({ name: '', description: '', image: '' })
 const arrivalShown = ref(false)
 const arrivalResolveRef = { v: null }
+
+const lunaText = ref('')
+const lunaVisible = ref(false)
+let lunaTimer = null
+
+function showLuna(text) {
+  lunaText.value = text
+  lunaVisible.value = true
+  if (lunaTimer) clearTimeout(lunaTimer)
+  lunaTimer = setTimeout(() => { lunaVisible.value = false }, 3200)
+}
+
+const photoOpen = ref(false)
+const photoResult = ref('')
+const photoMarkerX = ref(0)
+let photoTimer = null
+let photoRaf = null
+let photoStart = 0
+
+function openPhotoSpot() {
+  photoOpen.value = true
+  photoResult.value = ''
+  photoStart = performance.now()
+  const move = (now) => {
+    if (!photoOpen.value) return
+    photoMarkerX.value = (Math.sin((now - photoStart) / 300) + 1) / 2 * 100
+    photoRaf = requestAnimationFrame(move)
+  }
+  photoRaf = requestAnimationFrame(move)
+  photoTimer = setTimeout(() => {
+    if (photoOpen.value && !photoResult.value) endPhoto('놓쳤어요...', 0)
+  }, 5000)
+}
+
+function endPhoto(msg, gain) {
+  photoResult.value = msg
+  if (photoRaf) cancelAnimationFrame(photoRaf)
+  if (photoTimer) clearTimeout(photoTimer)
+  if (gain > 0) applyStats({ h: gain, f: 0, m: 0 })
+  setTimeout(() => { photoOpen.value = false }, 1300)
+}
+
+function shootPhoto() {
+  if (!photoOpen.value || photoResult.value) return
+  const d = Math.abs(photoMarkerX.value - 50)
+  if (d < 8) endPhoto('인생샷! 행복 +10', 10)
+  else if (d < 16) endPhoto('잘 나왔어요! 행복 +5', 5)
+  else endPhoto('흔들렸어요...', 0)
+}
+
+const RANDOM_EVENTS = [
+  {
+    title: '우연한 만남',
+    desc: '길가에서 지역 음악가가 버스킹 중이에요. 잠시 감상해볼까요?',
+    choices: [
+      { label: '잠시 감상한다', h: 15, f: -5, m: -3000, log: '버스킹 감상 (행복 +15)' },
+      { label: '지나친다', h: 0, f: 0, m: 0, log: '버스킹을 지나쳤다' },
+    ],
+  },
+  {
+    title: '길거리 간식 발견',
+    desc: '고소한 냄새가 나는 간식 트럭이 보여요.',
+    choices: [
+      { label: '사 먹는다', h: 8, f: -3, m: -5000, log: '간식 타임 (행복 +8)' },
+      { label: '참는다', h: 0, f: 0, m: 0, log: '간식을 참았다' },
+    ],
+  },
+]
+const eventOpen = ref(false)
+const activeEvent = ref(null)
+let eventTimer = null
+
+function chooseEvent(choice) {
+  applyStats({ h: choice.h, f: choice.f, m: choice.m })
+  simulationLog.value.push(choice.log)
+  eventOpen.value = false
+  activeEvent.value = null
+  isPlaying.value = true
+  if (pauseResolveRef.v) {
+    const resume = pauseResolveRef.v
+    pauseResolveRef.v = null
+    resume()
+  }
+  showLuna(choice.h > 0 ? '좋은 선택이야!' : '아쉽지만 갈 길이 머니까!')
+}
+
+function getRarity(place) {
+  if (place.image && place.typeId === '12') return 'SSR'
+  if (place.image) return 'SR'
+  return 'R'
+}
+
+function registerDogam(place) {
+  const isNew = !dogamIds.value.includes(place.id)
+  if (isNew) {
+    dogamIds.value = [...dogamIds.value, place.id]
+    localStorage.setItem(DOGAM_KEY, JSON.stringify(dogamIds.value))
+  }
+  return isNew
+}
 
 function normalizePlace(item) {
   const lat = Number(item.mapy)
@@ -290,6 +461,8 @@ const festivalItems = (festivalJson.items || [])
   .filter(isValidPlace)
   .filter(isGumiArea)
   .map(normalizePlace)
+
+const totalPlaces = new Set([...travelCourseItems, ...attractionItems, ...festivalItems].map((p) => p.id)).size
 
 selectedIds.value = travelCourseItems.slice(0, 3).map((place) => place.id)
 
@@ -334,6 +507,11 @@ const drivingProgressPercent = computed(() => {
 const driveSpeed = computed(() => `${1 / speed.value}s`)
 const startName = computed(() => selectedPlaces.value[0]?.name || '출발지')
 const destName = computed(() => selectedPlaces.value.at(-1)?.name || '목적지')
+const scenePhase = computed(() => {
+  if (currentPhase.value === '오전') return 'morning'
+  if (currentPhase.value === '점심' || currentPhase.value === '오후') return 'noon'
+  return 'evening'
+})
 const drivingStatus = computed(() => {
   if (isPlaying.value) return '이동 중'
   if (isSimulating.value) return '일시정지'
@@ -357,6 +535,8 @@ function startSimulation() {
   currentIndex.value = 0
   currentPhase.value = '오전'
   remainingBudget.value = 50000
+  happiness.value = 60
+  fatigue.value = 20
   simulationLog.value = [`여행 시뮬레이션 시작: ${selectedPlaces.value[0].name}`]
 }
 
@@ -399,6 +579,8 @@ function resetSimulation() {
   isSimulating.value = false
   currentPhase.value = '오전'
   remainingBudget.value = 50000
+  happiness.value = 60
+  fatigue.value = 20
   simulationLog.value = []
   currentIndex.value = 0
   stopPlay()
@@ -806,6 +988,7 @@ async function playRouteSequence() {
   const runToken = ++playbackToken
   isPlaying.value = true
   isSimulating.value = true
+  showLuna('출발! 오늘 여행도 내가 함께할게.')
 
   // Build sequence of waypoints including optional startPlace
   const fullWaypoints = []
@@ -836,16 +1019,41 @@ async function playRouteSequence() {
     if (speed.value > 0) segMs = segMs / speed.value
 
     // animate this segment
+
+    if (false) {
+      eventTimer = setTimeout(() => {
+        if (isPlaying.value && runToken === playbackToken && !arrivalShown.value) {
+          activeEvent.value = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)]
+          eventOpen.value = true
+          isPlaying.value = false
+        }
+      }, segMs * 0.5)
+    } else if (true) {
+      photoTimer = setTimeout(() => {
+        if (isPlaying.value && runToken === playbackToken && !arrivalShown.value && !eventOpen.value) openPhotoSpot()
+      }, segMs * 0.35)
+    }
+
     await animateAlongPoints(seg, segMs, runToken)
+    if (eventTimer) {
+      clearTimeout(eventTimer)
+      eventTimer = null
+    }
     if (runToken !== playbackToken) return
 
     // arrival: show info and wait for either auto timeout or user continue
+    const isNew = registerDogam(b)
     arrivalInfo.value = {
       name: b.name || '도착지',
-      description: b.address || '간단한 설명 없음',
-      image: b.image || ''
+      description: b.address || '주소 정보 없음',
+      image: b.image || '',
+      rarity: getRarity(b),
+      isNew,
+      count: dogamIds.value.length
     }
+    cardRevealed.value = false
     arrivalShown.value = true
+    setTimeout(() => { cardRevealed.value = true }, 450)
 
     // wait for 2s OR user click continue
     await new Promise((resolve) => {
@@ -855,20 +1063,24 @@ async function playRouteSequence() {
           arrivalResolveRef.v()
           arrivalResolveRef.v = null
         }
-      }, 2000)
+      }, 4200)
     })
     arrivalShown.value = false
     arrivalResolveRef.v = null
 
+    const next = fullWaypoints[i + 2]
+    if (next) showLuna('다음은 ' + next.name + '(으)로 가보자!')
+
     // bookkeeping
     currentIndex.value = selectedPlaces.value.findIndex(p => p.id === b.id)
-    remainingBudget.value -= b.cost || 0
+    applyStats({ h: 12, f: 6, m: -(b.cost || 0) })
     simulationLog.value.push(`${b.name} 도착 — ${b.cost ? b.cost.toLocaleString() + '원' : '비용 없음'}`)
   }
 
   isPlaying.value = false
   currentPhase.value = '완료'
   simulationLog.value.push('여행 종료')
+  showLuna('오늘 하루도 수고했어!')
 }
 
 // UI control functions
@@ -894,6 +1106,18 @@ function togglePlay() {
 }
 
 function stopPlay() {
+  if (eventTimer) {
+    clearTimeout(eventTimer)
+    eventTimer = null
+  }
+  eventOpen.value = false
+  photoOpen.value = false
+  if (photoRaf) cancelAnimationFrame(photoRaf)
+  if (photoTimer) {
+    clearTimeout(photoTimer)
+    photoTimer = null
+  }
+
   isPlaying.value = false
   playbackToken += 1
   if (pauseResolveRef.v) {
@@ -1203,8 +1427,303 @@ onBeforeUnmount(() => {
   color: #b91c1c;
 }
 
-.arrival-modal img {
-  border-radius: 6px;
+.dogam-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(10, 14, 24, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dogam-card-wrap {
+  text-align: center;
+  color: #fff;
+}
+
+.dogam-title {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+}
+
+.dogam-flip {
+  width: 190px;
+  height: 260px;
+  margin: 0 auto 12px;
+  perspective: 800px;
+}
+
+.dogam-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.8s;
+  transform-style: preserve-3d;
+}
+
+.dogam-flip.revealed .dogam-inner {
+  transform: rotateY(180deg);
+}
+
+.dogam-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 12px;
+}
+
+.dogam-back {
+  background: #2c3648;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8fa0bd;
+  font-size: 42px;
+  font-weight: 700;
+}
+
+.dogam-front {
+  background: #f7f3e8;
+  color: #26313f;
+  transform: rotateY(180deg);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  border: 3px solid #94a3b8;
+}
+
+.dogam-front.rarity-SSR { border-color: #ef9f27; }
+.dogam-front.rarity-SR { border-color: #7f77dd; }
+
+.dogam-img {
+  height: 110px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #5d7ea0;
+}
+
+.dogam-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dogam-noimg {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #dbe4f0;
+  font-size: 0.8rem;
+}
+
+.dogam-badge {
+  align-self: center;
+  margin: 8px 0 4px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #eef2f7;
+  color: #475569;
+}
+
+.rarity-SSR .dogam-badge {
+  background: #faeeda;
+  color: #854f0b;
+}
+
+.rarity-SR .dogam-badge {
+  background: #eeedfe;
+  color: #3c3489;
+}
+
+.dogam-front strong { font-size: 0.92rem; }
+.dogam-front p {
+  margin: 4px 0 0;
+  font-size: 0.72rem;
+  color: #5f6b7a;
+  line-height: 1.4;
+  flex: 1;
+  overflow: hidden;
+}
+
+.dogam-front em {
+  font-style: normal;
+  font-size: 0.7rem;
+  color: #7a6c50;
+}
+
+.dogam-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.event-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  background: rgba(10, 14, 24, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.event-card {
+  background: #1c2530;
+  color: #f5f2e8;
+  border-radius: 14px;
+  padding: 18px 20px;
+  width: min(340px, 88%);
+  text-align: center;
+}
+
+.event-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  color: #ffd9a0;
+}
+
+.event-card p {
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: #d9dee8;
+}
+
+.event-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.event-btn {
+  background: #f5f2e8;
+  color: #26313f;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.event-btn:last-child {
+  background: #3a4658;
+  color: #f5f2e8;
+}
+
+.photo-spot {
+  position: absolute;
+  right: -280px;
+  top: 78px;
+  z-index: 14;
+  width: 230px;
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 12px;
+  padding: 10px 12px;
+  transition: right 0.4s ease;
+  color: #26313f;
+}
+
+.photo-spot.on {
+  right: 14px;
+}
+
+.photo-spot h4 {
+  margin: 0 0 2px;
+  font-size: 0.85rem;
+}
+
+.photo-spot p {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #5f6b7a;
+}
+
+.photo-bar {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: #e6e2d6;
+  margin: 8px 0;
+}
+
+.photo-zone {
+  position: absolute;
+  left: 38%;
+  width: 24%;
+  top: 0;
+  bottom: 0;
+  background: #9fe1cb;
+  border-radius: 999px;
+}
+
+.photo-mark {
+  position: absolute;
+  top: -3px;
+  width: 6px;
+  height: 20px;
+  border-radius: 3px;
+  background: #d85a30;
+}
+
+.photo-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.photo-res {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #0f6e56;
+  min-height: 1em;
+}
+
+.luna-bubble {
+  position: absolute;
+  left: 14px;
+  bottom: 64px;
+  z-index: 14;
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: all 0.35s ease;
+  pointer-events: none;
+}
+
+.luna-bubble.on {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.luna-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #7f77dd;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex: none;
+}
+
+.luna-text {
+  background: rgba(255, 255, 255, 0.94);
+  color: #26315f;
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: 0.78rem;
+  max-width: 240px;
+  line-height: 1.45;
 }
 
 .driving-scene {
@@ -1225,114 +1744,172 @@ onBeforeUnmount(() => {
   background: #8bd2f0;
 }
 
+.drive-canvas[data-phase="morning"] {
+  --sky: #9fd4f3;
+  --sky2: #d9eefb;
+  --mtn: #7d9c8a;
+  --grass: #78b25e;
+  --grass2: #6aa452;
+  --road: #5b6470;
+  --dash: #f5f2e8;
+  --edge: #e8e4d8;
+  --sun: #ffe9a3;
+  --sun-x: 20%;
+  --sun-y: 22%;
+}
+
+.drive-canvas[data-phase="noon"] {
+  --sky: #6fbdef;
+  --sky2: #c9e9fb;
+  --mtn: #6f987f;
+  --grass: #7fc063;
+  --grass2: #70b054;
+  --road: #646d7a;
+  --dash: #ffffff;
+  --edge: #f2efe6;
+  --sun: #fff3c4;
+  --sun-x: 50%;
+  --sun-y: 10%;
+}
+
+.drive-canvas[data-phase="evening"] {
+  --sky: #3b3f75;
+  --sky2: #f2925e;
+  --mtn: #3f4a56;
+  --grass: #4a6b4a;
+  --grass2: #40603f;
+  --road: #3e434e;
+  --dash: #ffd9a0;
+  --edge: #c9b896;
+  --sun: #ff8a4d;
+  --sun-x: 74%;
+  --sun-y: 52%;
+}
+
 .sky {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(#69c5ed 0%, #bdeaff 48%, #75b85a 49%, #4c8f3f 100%);
+  background: linear-gradient(var(--sky) 0%, var(--sky) 30%, var(--sky2) 56%);
+}
+
+.sun {
+  position: absolute;
+  left: var(--sun-x);
+  top: var(--sun-y);
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--sun);
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  transition: all 0.9s ease;
 }
 
 .mountains {
   position: absolute;
   right: -5%;
-  bottom: 43%;
+  top: 36%;
   left: -5%;
-  height: 22%;
+  height: 20%;
   z-index: 2;
   opacity: 0.7;
-  background: #507e59;
+  background: var(--mtn);
   clip-path: polygon(0 100%, 0 72%, 12% 38%, 24% 76%, 38% 25%, 52% 74%, 68% 34%, 82% 72%, 93% 42%, 100% 68%, 100% 100%);
 }
 
-.horizon {
+.sky,
+.mountains,
+.ground-plane,
+.road-strip {
+  transition: background 0.9s ease, border-color 0.9s ease;
+}
+
+.horizon-zone {
   position: absolute;
-  right: 0;
-  bottom: 42%;
   left: 0;
-  height: 8%;
-  z-index: 3;
-  background: linear-gradient(transparent, rgba(255, 255, 255, 0.35));
-}
-
-.road {
-  position: absolute;
   right: 0;
+  top: 56%;
   bottom: 0;
-  left: 0;
-  height: 58%;
-  z-index: 5;
-  pointer-events: none;
+  overflow: hidden;
+  perspective: 340px;
+  perspective-origin: 50% 0%;
+  z-index: 4;   
 }
 
-.road-surface {
+.ground-plane {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(#484b50, #24272b);
-  clip-path: polygon(44% 0, 56% 0, 96% 100%, 4% 100%);
-  box-shadow: inset 0 30px 80px rgba(0, 0, 0, 0.25);
-}
-
-.center-line {
-  position: absolute;
-  top: 0;
-  bottom: 0;
   left: 50%;
-  width: 8px;
-  transform: translateX(-50%);
-  background: repeating-linear-gradient(to bottom, #fff 0 24px, transparent 24px 52px);
-  animation: dash-move var(--drive-speed) linear infinite paused;
-}
-
-.guard {
-  position: absolute;
   top: 0;
-  bottom: 0;
-  width: 7px;
-  background: #f1f5f9;
-  box-shadow: 0 0 0 3px #ef4444;
+  width: 340%;
+  height: 520%;
+  transform: translateX(-50%) rotateX(74deg);
+  transform-origin: top center;
+  background: repeating-linear-gradient(to bottom, var(--grass) 0 90px, var(--grass2) 90px 180px);
+  animation: ground-roll 0.62s linear infinite paused;
 }
 
-.guard-left {
-  left: 24%;
-  transform: rotate(12deg);
-}
-
-.guard-right {
-  right: 24%;
-  transform: rotate(-12deg);
-}
-
-.scenery {
+.road-strip {
   position: absolute;
-  top: 30%;
-  bottom: 0;
-  width: 24%;
+  left: 50%;
+  top: 0;
+  height: 100%;
+  width: 150px;
+  transform: translateX(-50%);
+  background: var(--road);
+  border-left: 9px solid var(--edge);
+  border-right: 9px solid var(--edge);
+}
+
+.center-dash {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 100%;
+  width: 9px;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(to bottom, var(--dash) 0 52px, transparent 52px 122px);
+}
+
+.drive-canvas.playing .ground-plane {
+  animation-play-state: running;
+}
+
+@keyframes ground-roll {
+  to { background-position-y: 180px; }
+}
+
+.tree {
+  position: absolute;
+  left: 50%;
+  top: 55.5%;
+  width: 44px;
+  height: 60px;
+  margin-left: -22px;
+  opacity: 0;
+  transform-origin: 50% 100%;
   z-index: 6;
-  pointer-events: none;
+  animation: 3.4s ease-in infinite paused;
 }
 
-.scenery-left { left: 2%; }
-.scenery-right { right: 2%; }
+.tree-l { animation-name: tree-pass-l; }
+.tree-r { animation-name: tree-pass-r; }
 
-.scenery-item {
-  position: absolute;
-  bottom: 42%;
-  width: 24px;
-  height: 54px;
-  border-radius: 60% 60% 35% 35%;
-  background: linear-gradient(90deg, #14532d, #22c55e, #14532d);
-  box-shadow: 0 35px 0 -9px #725039;
-  animation: scenery-approach calc(var(--drive-speed) * 2.5) linear infinite paused;
+.drive-canvas.playing .tree {
+  animation-play-state: running;
 }
 
-.scenery-item:nth-child(1) { left: 10%; animation-delay: -0.2s; }
-.scenery-item:nth-child(2) { left: 70%; animation-delay: -0.7s; }
-.scenery-item:nth-child(3) { left: 35%; animation-delay: -1.2s; }
-.scenery-item:nth-child(4) { left: 82%; animation-delay: -1.7s; }
-.scenery-item:nth-child(5) { left: 18%; animation-delay: -2.2s; }
-.scenery-item:nth-child(6) { left: 58%; animation-delay: -2.7s; }
-.scenery-item:nth-child(7) { left: 4%; animation-delay: -3.2s; }
-.scenery-item:nth-child(8) { left: 90%; animation-delay: -3.7s; }
+@keyframes tree-pass-l {
+  0% { transform: translate(-16px, -6px) scale(0.06); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate(-300px, 190px) scale(2.1); opacity: 1; }
+}
+
+@keyframes tree-pass-r {
+  0% { transform: translate(16px, -6px) scale(0.06); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate(300px, 190px) scale(2.1); opacity: 1; }
+}
 
 .vehicle-static {
   position: absolute;
@@ -1343,70 +1920,24 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
-.car-body {
-  position: relative;
-  width: 126px;
-  height: 68px;
-  border-radius: 28px 28px 14px 14px;
-  background: linear-gradient(90deg, #0a4a86, #1676c3, #0a4a86);
-  box-shadow: inset 0 -8px 0 #073763;
+.car-svg {
+  display: block;
   animation: car-bob calc(var(--drive-speed) / 3) ease-in-out infinite paused;
 }
 
-.rear-glass {
-  position: absolute;
-  top: 8px;
-  left: 24%;
-  width: 52%;
-  height: 22px;
-  border-radius: 12px 12px 4px 4px;
-  background: linear-gradient(#c9edff, #397899);
+.drive-canvas.playing .car-svg {
+  animation-play-state: running;
 }
-
-.rear-lights {
-  position: absolute;
-  bottom: 17px;
-  width: 20px;
-  height: 10px;
-  border-radius: 4px;
-  background: #ff3b30;
-  box-shadow: 0 0 8px rgba(255, 59, 48, 0.8);
-}
-
-.rear-lights-left { left: 12px; }
-.rear-lights-right { right: 12px; }
-
-.bumper {
-  position: absolute;
-  right: 12px;
-  bottom: 7px;
-  left: 12px;
-  height: 8px;
-  border-radius: 5px;
-  background: #072e4a;
-}
-
-.wheel {
-  position: absolute;
-  bottom: -9px;
-  width: 23px;
-  height: 24px;
-  border-radius: 50%;
-  background: #111827;
-}
-
-.wheel-left { left: 17px; }
-.wheel-right { right: 17px; }
 
 .car-shadow {
   position: absolute;
-  bottom: -25px;
+  bottom: -14px;
   left: 50%;
-  width: 160px;
-  height: 28px;
+  width: 190px;
+  height: 22px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.38), transparent 70%);
+  background: rgba(10, 14, 22, 0.32);
 }
 
 .drive-hud {
@@ -1416,49 +1947,76 @@ onBeforeUnmount(() => {
 }
 
 .hud-top {
-  top: 16px;
-  right: 16px;
-  left: 16px;
+  top: 12px;
+  right: 12px;
+  left: 12px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  gap: 10px;
+  text-shadow: none;
 }
 
 .hud-left {
+  background: rgba(18, 26, 40, 0.68);
+  border-radius: 10px;
+  padding: 7px 12px;
   display: grid;
   gap: 2px;
 }
 
-.hud-left span { font-size: 0.75rem; }
-.hud-left strong { font-size: 1.15rem; }
+.hud-left span { font-size: 0.75rem; opacity: 0.85; }
+.hud-left strong { font-size: 1.05rem; font-weight: 600; }
 
 .hud-right {
+  background: rgba(18, 26, 40, 0.68);
+  border-radius: 10px;
+  padding: 7px 12px;
   display: flex;
   align-items: center;
   gap: 7px;
+  font-size: 0.85rem;
 }
 
-.status-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #94a3b8;
+.hud-stats {
+  display: flex;
+  gap: 14px;
+  background: rgba(18, 26, 40, 0.68);
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 0.85rem;
+  color: #fff;
 }
 
-.status-dot.active {
-  background: #22c55e;
-  box-shadow: 0 0 9px #22c55e;
+.hud-stats .stat {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
+
+.hud-stats em {
+  position: absolute;
+  top: -18px;
+  right: 0;
+  font-style: normal;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  animation: delta-float 1.4s ease forwards;
+}
+
+.hud-stats em.up { color: #7ee2b8; }
+.hud-stats em.down { color: #ff9b9b; }
 
 .hud-bottom {
   right: 12%;
-  bottom: 14px;
+  bottom: 12px;
   left: 12%;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(5px);
+  background: rgba(18, 26, 40, 0.68);
+  backdrop-filter: none;
 }
 
 .progress-meta {
@@ -1483,8 +2041,7 @@ onBeforeUnmount(() => {
 }
 
 .drive-canvas.playing .center-line,
-.drive-canvas.playing .scenery-item,
-.drive-canvas.playing .car-body {
+.drive-canvas.playing .scenery-item {
   animation-play-state: running;
 }
 
@@ -1500,6 +2057,12 @@ onBeforeUnmount(() => {
 
 @keyframes car-bob {
   50% { transform: translateY(-3px) rotate(0.5deg); }
+}
+
+@keyframes delta-float {
+  0% { opacity: 0; transform: translateY(4px); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-8px); }
 }
 
 @media (max-width: 980px) {

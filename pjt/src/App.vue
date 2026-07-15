@@ -113,6 +113,8 @@
   </div>
 </template>
 
+
+
 <script setup>
 import { openaiChat } from './services/openai'
 import { loadLocalDatasets, retrieveRelevantSnippet } from './utils/localsearch'
