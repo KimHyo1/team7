@@ -37,10 +37,24 @@
       </div>
     </header>
 
-    <section class="hero-banner">
-      <div class="hero-copy">
-        <p class="hero-kicker">Day {{ state.day }} - {{ state.phase }}</p>
-        <h1>오늘도 구미에서<br />새로운 퀘스트를 완료해볼까요?</h1>
+<section class="hero-banner" :class="'phase-' + state.phase">
+      <!-- 배경 장식용 빛 효과 -->
+      <div class="hero-glow"></div>
+
+      <div class="hero-content">
+        <!-- 게임 UI 느낌의 날짜 뱃지 -->
+        <div class="day-badge">
+          <span class="day-text">Day {{ state.day }}</span>
+          <span class="phase-divider">|</span>
+          <span class="phase-text">{{ phaseInfo.icon }} {{ phaseInfo.text }}</span>
+        </div>
+        
+        <!-- 메인 카피 -->
+        <h1 class="hero-title">
+          <span class="highlight">구미</span>에서의 새로운 하루,<br />
+          어떤 모험이 기다리고 있을까요?
+        </h1>
+        <p class="hero-subtitle">오늘의 퀘스트를 달성하고 보상을 획득하세요!</p>
       </div>
     </section>
 
@@ -105,6 +119,16 @@
 <script setup>
 import { onMounted, onUnmounted, computed, ref } from 'vue'
 import { useGameState } from '../../game/useGameState.js'
+
+const phaseInfo = computed(() => {
+  const map = {
+    morning: { text: '아침', icon: '🌅' },
+    noon: { text: '점심', icon: '☀️' },
+    evening: { text: '저녁', icon: '🌇' },
+    night: { text: '밤', icon: '🌙' }
+  }
+  return map[state.phase] || { text: '알 수 없음', icon: '🕒' }
+})
 
 const { state, claimQuest, useEnergy, changeHappiness, gainEnergy } = useGameState()
 
@@ -245,15 +269,96 @@ onUnmounted(() => {
   font-size: 0.75rem; color: #64748b; text-align: right;
 }
 
-/* 히어로 배너 */
+/* =========================================
+   히어로 배너 (게임 타이틀 스타일)
+========================================= */
 .hero-banner {
-  border-radius: 20px;
-  padding: 32px 24px;
-  background: linear-gradient(135deg, #0f766e 0%, #064e3b 100%);
-  color: #fff;
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 40px 32px;
+  color: #ffffff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.15);
+  transition: all 0.5s ease;
+
+/* --- 이미지 배경 삽입 --- */
+  background-image: url('../home/hero-banner.png');
+  background-size: cover; /* 이미지가 배너를 가득 채우도록 */
+  background-repeat: no-repeat;
 }
-.hero-kicker { margin: 0 0 8px; font-weight: 700; color: #a7f3d0; }
-.hero-copy h1 { margin: 0; font-size: 1.8rem; line-height: 1.4; }
+
+/* --- 배경 장식 효과 수정: 이미지와 겹치지 않게 opacity 조정 --- */
+.hero-glow {
+  position: absolute;
+  top: -50%;
+  right: -10%;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.5; /* 이미지 가리지 않게 살짝 투명하게 */
+  z-index: 0;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1; /* 오버레이보다 위에 위치 */
+}
+
+/* Day 뱃지 (글래스모피즘) */
+.day-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.15); /* 조금 더 투명하게 */
+  backdrop-filter: blur(8px);
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  margin-bottom: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.phase-divider {
+  opacity: 0.5;
+  font-weight: 400;
+}
+
+.phase-text {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.9;
+}
+
+/* 메인 타이틀 */
+.hero-title {
+  margin: 0 0 12px;
+  font-size: clamp(1.5rem, 4vw, 2.1rem); /* 크기 약간 조절 */
+  line-height: 1.4;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); /* 그림자 강화 */
+}
+
+/* 지역명 포인트 컬러 */
+.hero-title .highlight {
+  color: #fde047; /* 부드러운 노란색 */
+  position: relative;
+}
+
+.hero-subtitle {
+  margin: 0;
+  font-size: 1rem;
+  color: #f8fafc;
+  opacity: 0.95;
+  font-weight: 500;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
 
 /* 퀘스트 섹션 */
 .quest-section {
