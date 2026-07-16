@@ -5,9 +5,12 @@
         <h2>익명 커뮤니티</h2>
         <p>지역 정보와 생생한 후기를 익명으로 나누는 공간입니다.</p>
       </div>
-      <button class="primary-btn" @click="$emit('open-form')">글 작성</button>
+      <div class="write-area">
+        <button class="primary-btn write-btn-large" @click="$emit('open-form')">
+          ✍️ 글쓰기
+        </button>
+      </div>
     </div>
-
     <div class="toolbar">
       <div class="category-row">
         <button v-for="category in categories" :key="category" class="chip" :class="{ active: currentCategory === category }" @click="$emit('change-category', category)">
@@ -72,4 +75,19 @@ defineEmits(['select-post', 'change-category', 'update-search', 'update-sort', '
 .sidebar-card ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .popular-item button { width: 100%; border: none; background: white; border-radius: 12px; padding: 10px 12px; text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
 @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+.write-area { display: flex; align-items: center; }
+.write-btn-large {
+  padding: 12px 20px;
+  font-size: 1.02rem;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(15,23,42,0.08);
+  background: linear-gradient(120deg,#2c7be5,#2bbd7f);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-weight: 800;
+}
+@media (max-width: 700px) {
+  .write-btn-large { padding: 10px 14px; font-size: 0.95rem; }
+}
 </style>

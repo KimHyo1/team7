@@ -3,15 +3,19 @@
     <h4>댓글</h4>
     <div v-if="comments.length" class="comment-list">
       <div v-for="comment in comments" :key="comment.id" class="comment-item">
-        <div class="comment-meta">
-          <strong>{{ comment.author }}</strong>
-          <span>{{ comment.createdAt }}</span>
+        <div class="comment-head">
+          <span class="author-badge">{{ comment.author }}</span>
+          <span class="c-date">{{ comment.createdAt }}</span>
         </div>
-        <p>{{ comment.content }}</p>
+        <p class="c-body">{{ comment.content }}</p>
         <div class="comment-actions">
-          <button class="small-btn" @click="$emit('like-comment', comment.id)">❤️ {{ comment.likes || 0 }}</button>
-          <button class="small-btn" @click="toggleReply(comment.id)">답글</button>
-          <button class="small-btn" @click="requestAIAnswer(comment.content)">AI 답변</button>
+          <div class="left-actions">
+            <button class="small-btn" @click="$emit('like-comment', comment.id)">❤️ {{ comment.likes || 0 }}</button>
+            <button class="small-btn" @click="toggleReply(comment.id)">답글</button>
+          </div>
+          <div class="right-actions">
+            <button class="ai-btn" @click="requestAIAnswer(comment.content)">AI 답변</button>
+          </div>
         </div>
 
         <div v-if="replies[comment.id]" class="replies">
@@ -33,9 +37,13 @@
     </div>
     <div v-else class="comment-empty">아직 댓글이 없습니다.</div>
     <form class="comment-form" @submit.prevent="submitComment">
-      <input v-model="author" type="text" placeholder="익명 닉네임" required />
-      <textarea v-model="content" rows="3" placeholder="댓글을 남겨보세요" required />
-      <button type="submit">댓글 작성</button>
+      <div class="input-row">
+        <input v-model="author" type="text" placeholder="익명 닉네임" required />
+        <textarea v-model="content" rows="2" placeholder="댓글을 남겨보세요" required />
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="post-btn">작성</button>
+      </div>
     </form>
   </div>
 </template>
@@ -85,12 +93,25 @@ function requestAIAnswer(contentText) {
 <style scoped>
 .comment-section { border-top: 1px solid #e5ecf4; padding-top: 12px; }
 h4 { margin: 0 0 8px; color: #18344f; }
-.comment-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
-.comment-item { background: #f8fbff; border-radius: 12px; padding: 10px; }
-.comment-meta { display: flex; justify-content: space-between; gap: 8px; color: #5c6f82; font-size: 0.9rem; margin-bottom: 4px; }
-p { margin: 0; color: #516274; }
-.comment-empty { color: #79879a; margin-bottom: 10px; }
-.comment-form { display: flex; flex-direction: column; gap: 8px; }
-input, textarea { border: 1px solid #dce7f4; border-radius: 10px; padding: 8px 10px; font: inherit; }
-button { border: none; border-radius: 999px; background: #2c7be5; color: white; padding: 8px 12px; cursor: pointer; }
+.comment-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+.comment-item { background: #fff; border-radius: 12px; padding: 10px; border:1px solid #e6edf5; box-shadow:0 8px 18px rgba(15,23,42,0.03) }
+.comment-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px }
+.author-badge { background:#f4f7fb; padding:6px 10px; border-radius:999px; color:#36506b; font-weight:700 }
+.c-date { color:#7d8da2; font-size:0.9rem }
+.c-body { margin:0; color:#516274 }
+.comment-actions { display:flex; justify-content:space-between; align-items:center; margin-top:8px }
+.left-actions { display:flex; gap:8px }
+.right-actions { display:flex }
+.small-btn { background:#f4f7fb; border:1px solid #e6edf5; padding:6px 8px; border-radius:999px; cursor:pointer }
+.ai-btn { background:#fff; border:1px solid #ffdfe8; padding:6px 10px; border-radius:999px; color:#d03b4c }
+.replies { margin-top:8px; display:flex; flex-direction:column; gap:6px }
+.reply-item { background:#f8fbff; padding:8px; border-radius:10px }
+.reply-form input, .reply-form textarea { border:1px solid #e6edf5; border-radius:8px; padding:6px }
+.comment-empty { color:#79879a; margin-bottom:10px }
+.comment-form { display:flex; flex-direction:column; gap:8px }
+.input-row { display:flex; gap:8px }
+.input-row input { width:160px; border:1px solid #e6edf5; border-radius:8px; padding:8px }
+.input-row textarea { flex:1; border:1px solid #e6edf5; border-radius:8px; padding:8px }
+.form-actions { display:flex; justify-content:flex-end }
+.post-btn { background:#2c7be5; color:white; border:none; padding:8px 12px; border-radius:999px; cursor:pointer }
 </style>

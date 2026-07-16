@@ -8,16 +8,7 @@
       </div>
     </header>
 
-    <main class="main-layout">
-      <CommunityBoard
-        :posts="filteredPosts"
-        :categories="categories"
-        :current-category="currentCategory"
-        :search-query="searchQuery"
-        @open-form="openForm"
-        @select-post="selectPost"
-      />
-    </main>
+
     <!-- tabs -->
     <nav class="nav-tabs">
       <button
@@ -69,7 +60,8 @@
 
     <div v-if="showForm" class="modal-backdrop">
       <div class="modal">
-        <PostForm
+       <PostForm
+          v-if="useLegacyPostForm"
           :form="form"
           :categories="categories"
           :editing="Boolean(editingId)"
@@ -77,14 +69,24 @@
           @submit="submitPost"
           @cancel="resetForm"
         />
+
+        <!-- 새 폼 -->
+        <BoardForm
+          v-else
+          :form="form"
+          :categories="categories"
+          :editing="Boolean(editingId)"
+          :places="placeList"
+          @update:form="updateForm"
+          @submit="submitPost"
+          @cancel="resetForm"
+          @place-selected="onPlaceSelected"
+        />
       </div>
     </div>
 
-    <div v-if="selectedPost" class="modal-backdrop" @click.self="selectedPostId = null">
-      <div class="modal">
-        <PostDetail :post="selectedPost" @edit="editPost" @delete="deletePost" @like="likePost" @add-comment="addComment" />
-      </div>
-    </div>
+    <!-- 상세 팝업 제거: 카드 클릭 시 모달로 뜨지 않도록 변경 -->
+    <aside>
         <PostDetail
           v-if="selectedPost"
           :post="selectedPost"
@@ -92,6 +94,7 @@
           @delete="deletePost"
           @like="likePost"
           @add-comment="addComment"
+          @view-map="(rec) => { currentTab.value = 'map' }"
         />
 
         <div v-else class="empty-state">
@@ -115,7 +118,7 @@
       <DexScreen />
     </main>
 
-    <main class="main-content" v-else>
+    <main class="main-content" v-else3032808_image2_1.jpg>
       <div style="max-width: 1280px; margin: 20px auto 0; padding: 0 24px">
         <WeatherTravelPage @close="showWeatherPage = false" />
       </div>
@@ -182,6 +185,27 @@
 </template>
 
 <script setup>
+const placeList = computed(() =>
+  Object.values(datasets.value || {})
+    .flat()
+    .map((it) => ({
+      id: it.contentid || it.id,
+      name: it.title || it.name,
+      image: it.firstimage || it.firstimage2 || "",
+      address: it.addr1 || it.address || "",
+      category: "" // 필요하면 매핑 추가
+    }))
+);
+
+// BoardForm에서 보낸 선택된 장소 처리
+function onPlaceSelected(place) {
+  if (!place) {
+    form.value.thumbnail = "/assets/community/local.svg";
+  } else if (place.image) {
+    form.value.thumbnail = place.image;
+  }
+}
+import BoardForm from "./features/community/BoardForm.vue";
 import HomeScreen from "./features/home/HomeScreen.vue";
 import DexScreen from "./features/dex/DexScreen.vue";
 import { openaiChat } from "./services/openai";
@@ -241,40 +265,8 @@ const travelScore = ref(null);
 const showWeatherPage = ref(false);
 
 const initialPosts = [
-  {
-    id: 1,
-    title: "구미 현지인이 추천하는 맛집",
-    category: "맛집",
-    content:
-      "금오산 근처에서 가볍게 들르기 좋은 한식집이 있어요. 식사 후 산책 코스로도 좋습니다.",
-    author: "익명_123",
-    password: "1234",
-    createdAt: "2026.07.15",
-    views: 126,
-    likes: 15,
-    comments: [
-      {
-        id: 10,
-        author: "익명_001",
-        content: "좋은 정보 감사합니다.",
-        createdAt: "2026.07.15",
-      },
-    ],
-  },
-  {
-    id: 2,
-    title: "이번 주말 구미 여행 후기",
-    category: "여행후기",
-    content:
-      "주말에 동락공원 산책과 카페 투어를 즐겼어요. 조용하게 쉬기 좋은 코스였습니다.",
-    author: "익명_888",
-    password: "1111",
-    createdAt: "2026.07.14",
-    views: 88,
-    likes: 9,
-    comments: [],
-  },
-];
+
+]
 
 onMounted(async () => {
   datasets.value = await loadLocalDatasets();
@@ -334,6 +326,7 @@ function resetForm() {
     content: "",
     author: "",
     password: "",
+    thumbnail: "/assets/community/local.svg",
   };
 }
 function openForm() {
@@ -344,18 +337,16 @@ function updateForm(nextValue) {
   form.value = nextValue;
 }
 function submitPost() {
-  if (
-    !form.value.title ||
-    !form.value.content ||
-    !form.value.author ||
-    !form.value.password
-  )
+  if (!form.value.title || !form.value.content || !form.value.author || !form.value.password) {
+    window.alert("모든 필드를 입력해주세요.");
     return;
+  }
+
   if (editingId.value) {
     boardPosts.value = boardPosts.value.map((post) =>
       post.id === editingId.value
-        ? { ...post, ...form.value, comments: post.comments || [] }
-        : post,
+        ? { ...post, ...form.value, comments: post.comments || [], aiScore: computeAiScore(form.value), thumbnail: form.value.thumbnail || "/assets/community/local.svg" }
+        : post
     );
   } else {
     boardPosts.value.unshift({
@@ -369,11 +360,34 @@ function submitPost() {
       views: 0,
       likes: 0,
       comments: [],
+      aiScore: computeAiScore(form.value),
+      thumbnail: form.value.thumbnail || "/assets/community/local.svg",
     });
   }
+
   persistPosts();
   resetForm();
 }
+function computeAiScore(post) {
+  const text = ((post.title || "") + " " + (post.content || "")).toLowerCase();
+  const cat = (post.category || "").toLowerCase();
+  let score = 30;
+  const keywords = {
+    맛집: ["맛집", "한식", "카페", "분식", "디저트", "식당", "음식"],
+    여행후기: ["등산", "후기", "여행", "산책", "관광", "코스", "경치"],
+    지역정보: ["주차", "정보", "행사", "축제", "공용", "안내", "소식"],
+    질문: ["문의", "질문", "추천", "혼잡", "가능"],
+    자유: [],
+  };
+  const ks = keywords[post.category] || keywords[cat] || [];
+  ks.forEach((k) => {
+    if (text.includes(k)) score += 15;
+  });
+  if (text.length > 80) score += 10;
+  if (text.includes("추천")) score += 10;
+  return Math.min(95, score);
+}
+
 function selectPost(post) {
   selectedPostId.value = post.id;
   viewPost(post);
@@ -393,6 +407,7 @@ function editPost(post) {
     content: post.content,
     author: post.author,
     password: post.password,
+    thumbnail: post.thumbnail || "/assets/community/local.svg",
   };
   showForm.value = true;
   selectedPostId.value = post.id;
