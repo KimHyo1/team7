@@ -6,9 +6,6 @@
         <h1>📍 Gumi LocalHub</h1>
         <p>AI 맞춤형 구미 여행 & 정보 공유</p>
       </div>
-      <div class="weather-widget">
-        <span>🌤️ 구미시 날씨: 맑음 25°C (예보 연동 예정)</span>
-      </div>
     </header>
 
     <!-- tabs -->
@@ -146,14 +143,15 @@
       :messages="chatMessages"
       :is-open="chatOpen"
       :input-value="chatInput"
+      :is-loading="chatLoading"
       @toggle="chatOpen = !chatOpen"
       @update:input-value="chatInput = $event"
       @send-message="sendChatMessage"
     />
 
-    <button class="weather-page-floating" @click="showWeatherPage = true">
+    <!-- <button class="weather-page-floating" @click="showWeatherPage = true">
       여행 페이지
-    </button>
+    </button> -->
     <button
       class="weather-floating"
       @click="
@@ -188,6 +186,7 @@ import { calculateTravelScore } from "./utils/travelScore";
 
 // Tab (master)
 const currentTab = ref("map");
+const chatLoading = ref(false)
 
 // Community state
 const categories = ["전체", "자유", "맛집", "여행후기", "지역정보", "질문"];
@@ -483,6 +482,8 @@ async function sendChatMessage() {
   chatMessages.value.push({ role: "user", text: message });
   chatInput.value = "";
 
+  chatLoading.value = true
+
   try {
     const intent = detectIntent(message);
     const snippet = retrieveRelevantSnippet(datasets.value, message, 5);
@@ -514,12 +515,10 @@ async function sendChatMessage() {
       text: replyText || "응답을 찾지 못했습니다.",
     });
   } catch (err) {
-    // 💡 어떤 에러인지 화면에 직접 띄워주도록 수정하여 앞으로 디버깅이 쉬워집니다.
-    console.error("sendChatMessage error", err);
-    chatMessages.value.push({
-      role: "bot",
-      text: `응답 생성 중 오류가 발생했습니다. (${err.message})`,
-    });
+    console.error('sendChatMessage error', err)
+    chatMessages.value.push({ role: 'bot', text: `응답 생성 중 오류가 발생했습니다. (${err.message})` })
+  } finally {
+    chatLoading.value = false 
   }
 }
 </script>
