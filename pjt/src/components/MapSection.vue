@@ -212,32 +212,23 @@
               {{ drivingStatus }} · {{ playProgress }}
             </div>
             <div class="hud-stats">
-              <span class="stat"
-                >😊 {{ happiness
-                }}<em
-                  v-if="statDelta.h"
-                  :class="statDelta.h > 0 ? 'up' : 'down'"
-                  >{{ statDelta.h > 0 ? "+" : "" }}{{ statDelta.h }}</em
-                ></span
+            <span class="stat">
+              ⚡ {{ state.energy }} / {{ state.energyMax }}
+              <em
+                v-if="statDelta.e"
+                :class="statDelta.e > 0 ? 'up' : 'down'"
+                >{{ statDelta.e > 0 ? "+" : "" }}{{ statDelta.e }}</em
               >
-              <span class="stat"
-                >😴 {{ fatigue
-                }}<em
-                  v-if="statDelta.f"
-                  :class="statDelta.f < 0 ? 'up' : 'down'"
-                  >{{ statDelta.f > 0 ? "+" : "" }}{{ statDelta.f }}</em
-                ></span
+            </span>
+            <span class="stat">
+              💰 {{ state.coins.toLocaleString() }}
+              <em
+                v-if="statDelta.m"
+                :class="statDelta.m > 0 ? 'up' : 'down'"
+                >{{ statDelta.m > 0 ? "+" : "" }}{{ statDelta.m.toLocaleString() }}</em
               >
-              <span class="stat"
-                >💰 {{ remainingBudget.toLocaleString()
-                }}<em
-                  v-if="statDelta.m"
-                  :class="statDelta.m > 0 ? 'up' : 'down'"
-                  >{{ statDelta.m > 0 ? "+" : ""
-                  }}{{ statDelta.m.toLocaleString() }}</em
-                ></span
-              >
-            </div>
+            </span>
+          </div>
           </div>
 
           <!-- 하단 진행률 HUD -->
@@ -310,7 +301,7 @@
             <p>예상 총 이동시간: {{ totalTravelTime }}분</p>
             <p>예상 총 비용: {{ totalCost.toLocaleString() }}원</p>
             <p>현재 시간대: {{ currentPhase }}</p>
-            <p>남은 예산: {{ remainingBudget.toLocaleString() }}원</p>
+            <p>보유 코인: {{ state.coins.toLocaleString() }}원</p>
             <p>진행: {{ playProgress }}</p>
           </div>
 
@@ -449,6 +440,9 @@ import cultureJson from "../data/구미_경북권_문화시설.json";
 import lodgingJson from "../data/구미_경북권_숙박.json";
 import shoppingJson from "../data/구미_경북권_쇼핑.json";
 
+// 💡 1. 게임 상태 함수를 제일 위에서 선언해야 아래 함수들에서 안전하게 쓸 수 있습니다.
+const { state, discover, addCoins, spendCoins, gainEnergy, useEnergy } = useGameState();
+
 const promptText = ref("");
 const currentIndex = ref(0);
 const selectedIds = ref([]);
@@ -461,23 +455,38 @@ const mapReady = ref(false);
 
 const isSimulating = ref(false);
 const currentPhase = ref("오전");
-const remainingBudget = ref(50000);
-const happiness = ref(60);
-const fatigue = ref(20);
-const statDelta = ref({ h: 0, f: 0, m: 0, key: 0 });
+const statDelta = ref({ e: 0, m: 0, key: 0 });
+const simulationLog = ref([]);
 
-function applyStats({ h = 0, f = 0, m = 0 }) {
-  happiness.value = Math.max(0, Math.min(100, happiness.value + h));
-  fatigue.value = Math.max(0, Math.min(100, fatigue.value + f));
-  remainingBudget.value += m;
-  statDelta.value = { h, f, m, key: Date.now() };
+// 💡 2. 괄호 { } 안에 모든 로직이 예쁘게 들어가야 합니다!
+function applyStats({ e = 0, m = 0 }) {
+  // 1. 에너지 증감 연동
+  if (e > 0) gainEnergy(e);
+  else if (e < 0) useEnergy(Math.abs(e));
+
+  // 2. 코인 증감 연동
+  let actualM = 0;
+  if (m > 0) {
+    addCoins(m);
+    actualM = m;
+  } else if (m < 0) {
+    const success = spendCoins(Math.abs(m)); // 지출 시 코인이 충분한지 검증
+    if (success) {
+      actualM = m;
+    } else {
+      simulationLog.value.push("앗, 코인이 부족해요!");
+      actualM = 0; // 지출에 실패했으므로 UI 델타값 0 처리
+    }
+  }
+
+  // 3. 플로팅 UI 띄우기
+  statDelta.value = { e, m: actualM, key: Date.now() };
   setTimeout(() => {
     if (statDelta.value.key && Date.now() - statDelta.value.key >= 1400) {
-      statDelta.value = { h: 0, f: 0, m: 0, key: 0 };
+      statDelta.value = { e: 0, m: 0, key: 0 };
     }
   }, 1500);
 }
-const simulationLog = ref([]);
 
 // --- animation & route control refs ---
 const movingMarker = ref(null);
@@ -488,7 +497,6 @@ const kakaoRestKey = import.meta.env.VITE_KAKAO_REST_KEY || "";
 const routeCache = new Map();
 let lastRenderToken = 0;
 let playbackToken = 0;
-const { discover } = useGameState();
 
 // scale: how many milliseconds per simulated minute (adjust for demo speed)
 const SIM_MS_PER_MIN = 800;
@@ -543,60 +551,16 @@ function endPhoto(msg, gain) {
   photoResult.value = msg;
   if (photoRaf) cancelAnimationFrame(photoRaf);
   if (photoTimer) clearTimeout(photoTimer);
-  if (gain > 0) applyStats({ h: gain, f: 0, m: 0 });
-  setTimeout(() => {
-    photoOpen.value = false;
-  }, 1300);
+  if (gain > 0) applyStats({ e: gain, m: 0 }); // 사진을 잘 찍으면 에너지가 오름!
+  setTimeout(() => { photoOpen.value = false; }, 1300);
 }
 
 function shootPhoto() {
   if (!photoOpen.value || photoResult.value) return;
   const d = Math.abs(photoMarkerX.value - 50);
-  if (d < 8) endPhoto("인생샷! 행복 +10", 10);
-  else if (d < 16) endPhoto("잘 나왔어요! 행복 +5", 5);
+  if (d < 8) endPhoto("인생샷! 에너지 +10", 10);
+  else if (d < 16) endPhoto("잘 나왔어요! 에너지 +5", 5);
   else endPhoto("흔들렸어요...", 0);
-}
-
-const RANDOM_EVENTS = [
-  {
-    title: "우연한 만남",
-    desc: "길가에서 지역 음악가가 버스킹 중이에요. 잠시 감상해볼까요?",
-    choices: [
-      {
-        label: "잠시 감상한다",
-        h: 15,
-        f: -5,
-        m: -3000,
-        log: "버스킹 감상 (행복 +15)",
-      },
-      { label: "지나친다", h: 0, f: 0, m: 0, log: "버스킹을 지나쳤다" },
-    ],
-  },
-  {
-    title: "길거리 간식 발견",
-    desc: "고소한 냄새가 나는 간식 트럭이 보여요.",
-    choices: [
-      { label: "사 먹는다", h: 8, f: -3, m: -5000, log: "간식 타임 (행복 +8)" },
-      { label: "참는다", h: 0, f: 0, m: 0, log: "간식을 참았다" },
-    ],
-  },
-];
-const eventOpen = ref(false);
-const activeEvent = ref(null);
-let eventTimer = null;
-
-function chooseEvent(choice) {
-  applyStats({ h: choice.h, f: choice.f, m: choice.m });
-  simulationLog.value.push(choice.log);
-  eventOpen.value = false;
-  activeEvent.value = null;
-  isPlaying.value = true;
-  if (pauseResolveRef.v) {
-    const resume = pauseResolveRef.v;
-    pauseResolveRef.v = null;
-    resume();
-  }
-  showLuna(choice.h > 0 ? "좋은 선택이야!" : "아쉽지만 갈 길이 머니까!");
 }
 
 function getRarity(place) {
@@ -693,6 +657,52 @@ const festivalItems = (festivalJson.items || [])
   .filter(isValidPlace)
   .filter(isGumiArea)
   .map(normalizePlace);
+
+  const RANDOM_EVENTS = [
+  {
+    title: "우연한 만남",
+    desc: "길가에서 지역 음악가가 버스킹 중이에요. 잠시 감상해볼까요?",
+    choices: [
+      { label: "잠시 감상한다", e: 5, m: -3000, log: "버스킹 감상 (에너지 +5)" },
+      { label: "지나친다", e: 0, m: 0, log: "버스킹을 지나쳤다" },
+    ],
+  },
+  {
+    title: "길거리 간식 발견",
+    desc: "고소한 냄새가 나는 간식 트럭이 보여요.",
+    choices: [
+      { label: "사 먹는다", e: 10, m: -5000, log: "간식 타임 (에너지 +10)" },
+      { label: "참는다", e: 0, m: 0, log: "간식을 참았다" },
+    ],
+  },
+];
+
+const festivalEvents = festivalItems.slice(0, 5).map((f) => ({
+  title: "축제 발견!",
+  desc: `근처에서 "${f.name}"이(가) 열리고 있어요! 잠시 들러볼까요?`,
+  choices: [
+    { label: "구경한다", e: -5, m: -5000, log: `${f.name} 구경 (에너지 -5)` },
+    { label: "지나친다", e: 0, m: 0, log: "축제를 지나쳤다" },
+  ],
+}));
+
+const eventOpen = ref(false);
+const activeEvent = ref(null);
+let eventTimer = null;
+
+function chooseEvent(choice) {
+  applyStats({ e: choice.e, m: choice.m }); 
+  simulationLog.value.push(choice.log);
+  eventOpen.value = false;
+  activeEvent.value = null;
+  isPlaying.value = true;
+  if (pauseResolveRef.v) {
+    const resume = pauseResolveRef.v;
+    pauseResolveRef.v = null;
+    resume();
+  }
+  showLuna(choice.e > 0 ? "좋은 선택이야! 에너지가 올랐어." : "아쉽지만 갈 길이 머니까!");
+}
 
 // --- THEMES: theme buttons & selection logic ---
 const THEMES = {
@@ -791,21 +801,6 @@ function sampleByTheme(themeKey) {
   renderMap();
   showLuna(`${THEMES[themeKey].label} 코스를 불러왔어요!`);
 }
-
-const festivalEvents = festivalItems.slice(0, 5).map((f) => ({
-  title: "축제 발견!",
-  desc: `근처에서 "${f.name}"이(가) 열리고 있어요! 잠시 들러볼까요?`,
-  choices: [
-    {
-      label: "구경한다",
-      h: 20,
-      f: 8,
-      m: -5000,
-      log: `${f.name} 구경 (행복 +20)`,
-    },
-    { label: "지나친다", h: 0, f: 0, m: 0, log: "축제를 지나쳤다" },
-  ],
-}));
 
 const totalPlaces = new Set(
   [...travelCourseItems, ...attractionItems, ...festivalItems].map((p) => p.id),
@@ -955,16 +950,11 @@ function recommendCourse() {
 
 function startSimulation() {
   if (selectedPlaces.value.length === 0) return;
-
   isSimulating.value = true;
   currentIndex.value = 0;
   currentPhase.value = "오전";
-  remainingBudget.value = 50000;
-  happiness.value = 60;
-  fatigue.value = 20;
-  simulationLog.value = [
-    `여행 시뮬레이션 시작: ${selectedPlaces.value[0].name}`,
-  ];
+  // 삭제됨: remainingBudget, happiness, fatigue 초기화 로직
+  simulationLog.value = [`여행 시뮬레이션 시작: ${selectedPlaces.value[0].name}`];
 }
 
 // manual step forward (existing)
@@ -978,7 +968,7 @@ function advanceSimulation() {
     return;
   }
 
-  remainingBudget.value -= currentPlaceItem.cost;
+  applyStats({ e: -5, m: -currentPlaceItem.cost }); // 수동 스킵 시에도 에너지와 코인 소모
   simulationLog.value = [
     ...simulationLog.value,
     `${currentPhase.value}: ${currentPlaceItem.name} 방문, ${currentPlaceItem.cost.toLocaleString()}원 사용`,
@@ -1008,12 +998,11 @@ function advanceSimulation() {
   currentIndex.value += 1;
 }
 
+// 3. resetSimulation 함수 내부
 function resetSimulation() {
   isSimulating.value = false;
   currentPhase.value = "오전";
-  remainingBudget.value = 50000;
-  happiness.value = 60;
-  fatigue.value = 20;
+  // 삭제됨: remainingBudget, happiness, fatigue 초기화 로직
   simulationLog.value = [];
   currentIndex.value = 0;
   stopPlay();
@@ -1585,7 +1574,7 @@ async function playRouteSequence() {
 
     // bookkeeping
     currentIndex.value = selectedPlaces.value.findIndex((p) => p.id === b.id);
-    applyStats({ h: 12, f: 6, m: -(b.cost || 0) });
+    applyStats({ e: -10, m: -(b.cost || 0) }); // 이동하느라 에너지 10 소모!
     simulationLog.value.push(
       `${b.name} 도착 — ${b.cost ? b.cost.toLocaleString() + "원" : "비용 없음"}`,
     );
