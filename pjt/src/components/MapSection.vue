@@ -1,18 +1,19 @@
 <template>
   <section class="tab-content">
     <div class="ai-prompt-area">
-      <h3>당신의 여행 취향을 알려주세요!</h3>
-      <div class="input-group">
-        <input
-          v-model="promptText"
-          type="text"
-          placeholder="예: 금오산 주변 산책 + 맛집 + 저녁 경치"
-          class="prompt-input"
-        />
-        <button class="btn-primary" @click="applySampleRoute">
-          여행코스 불러오기
+      <h3>당신의 여행 취향을 선택하세요</h3>
+      <div class="theme-group">
+        <button
+          v-for="(t, key) in THEMES"
+          :key="key"
+          class="theme-btn"
+          :class="{ active: activeTheme === key }"
+          @click="chooseTheme(key)"
+        >
+          {{ t.label }}
         </button>
       </div>
+      <p class="theme-hint" v-if="activeTheme">선택된 테마: {{ THEMES[activeTheme].label }}</p>
     </div>
 
     <p v-if="loadError" class="status-text error">{{ loadError }}</p>
@@ -369,7 +370,7 @@
       </div>
       <div class="picker-grid">
         <article
-          v-for="place in filteredCandidates.slice(0, 24)"
+          v-for="place in filteredCandidates"
           :key="place.id"
           class="pick-card"
           :class="{ sel: isSelected(place.id) }"
@@ -693,6 +694,104 @@ const festivalItems = (festivalJson.items || [])
   .filter(isGumiArea)
   .map(normalizePlace);
 
+// --- THEMES: theme buttons & selection logic ---
+const THEMES = {
+  mukbang: {
+    label: "먹방 (맛집 우선)",
+    weights: { 음식점: 0.6, 관광지: 0.2, 문화시설: 0.1, 숙박: 0.05, 쇼핑: 0.05 },
+    size: 6,
+  },
+  nature: {
+    label: "자연인 (등산/풍경)",
+    weights: { 관광지: 0.6, 숙박: 0.15, 음식점: 0.15, 문화시설: 0.05, 쇼핑: 0.05 },
+    size: 6,
+  },
+  culture: {
+    label: "문화탐방 (전시/체험)",
+    weights: { 문화시설: 0.6, 관광지: 0.25, 음식점: 0.15 },
+    size: 5,
+  },
+  family: {
+    label: "가족나들이 (놀이/편의)",
+    weights: { 관광지: 0.4, 쇼핑: 0.25, 숙박: 0.15, 음식점: 0.2 },
+    size: 6,
+  },
+  healing: {
+    label: "힐링 (카페/휴식)",
+    weights: { 숙박: 0.35, 음식점: 0.35, 관광지: 0.2, 문화시설: 0.1 },
+    size: 5,
+  },
+};
+const activeTheme = ref(null);
+
+function chooseTheme(key) {
+  if (!THEMES[key]) return;
+  activeTheme.value = key;
+  sampleByTheme(key);
+}
+
+function weightedPickCategory(weights) {
+  const entries = Object.entries(weights);
+  let sum = 0;
+  for (const [, w] of entries) sum += w;
+  const r = Math.random() * sum;
+  let acc = 0;
+  for (const [cat, w] of entries) {
+    acc += w;
+    if (r <= acc) return cat;
+  }
+  return entries[0][0];
+}
+
+function sampleByTheme(themeKey) {
+  const theme = THEMES[themeKey];
+  if (!theme) return;
+  const desired = theme.size || 5;
+
+  // build pool by category
+  const byCat = {};
+  candidatePool.forEach((p) => {
+    byCat[p.category] = byCat[p.category] || [];
+    byCat[p.category].push(p);
+  });
+
+  const chosen = [];
+  const chosenIdsSet = new Set();
+
+  let attempts = 0;
+  while (chosen.length < desired && attempts < 600) {
+    attempts++;
+    const cat = weightedPickCategory(theme.weights || {});
+    const pool = byCat[cat] || [];
+    const available = pool.filter((p) => !chosenIdsSet.has(p.id));
+    if (available.length === 0) {
+      const fallback = candidatePool.filter((p) => !chosenIdsSet.has(p.id));
+      if (fallback.length === 0) break;
+      const pick = fallback[Math.floor(Math.random() * fallback.length)];
+      chosen.push(pick);
+      chosenIdsSet.add(pick.id);
+      continue;
+    }
+    const pick = available[Math.floor(Math.random() * available.length)];
+    chosen.push(pick);
+    chosenIdsSet.add(pick.id);
+  }
+
+  if (chosen.length < desired) {
+    const remaining = candidatePool.filter((p) => !chosenIdsSet.has(p.id));
+    for (const r of remaining) {
+      if (chosen.length >= desired) break;
+      chosen.push(r);
+      chosenIdsSet.add(r.id);
+    }
+  }
+
+  selectedIds.value = chosen.map((p) => p.id);
+  currentIndex.value = 0;
+  renderMap();
+  showLuna(`${THEMES[themeKey].label} 코스를 불러왔어요!`);
+}
+
 const festivalEvents = festivalItems.slice(0, 5).map((f) => ({
   title: "축제 발견!",
   desc: `근처에서 "${f.name}"이(가) 열리고 있어요! 잠시 들러볼까요?`,
@@ -714,12 +813,55 @@ const totalPlaces = new Set(
 
 const CATEGORIES = ["전체", "관광지", "음식점", "문화시설", "숙박", "쇼핑"];
 const activeCategory = ref("전체");
-const filteredCandidates = computed(() =>
-  activeCategory.value === "전체"
-    ? candidatePool
-    : candidatePool.filter((p) => p.category === activeCategory.value),
-);
+const filteredCandidates = computed(() => {
+  const selIndex = new Map(selectedIds.value.map((id, idx) => [id, idx]));
 
+  // interleave arrays so "전체" shows mixed categories instead of one-block
+  function interleave(arrays) {
+    const result = [];
+    const idxs = arrays.map(() => 0);
+    let added = true;
+    while (added) {
+      added = false;
+      for (let i = 0; i < arrays.length; i++) {
+        const arr = arrays[i] || [];
+        const j = idxs[i];
+        if (j < arr.length) {
+          result.push(arr[j]);
+          idxs[i] = j + 1;
+          added = true;
+        }
+      }
+    }
+    return result;
+  }
+
+  let base;
+  if (activeCategory.value === "전체") {
+    base = interleave([
+      attractionItems,
+      foodItems,
+      cultureItems,
+      lodgingItems,
+      shoppingItems,
+    ]).map((p) => ({ ...p }));
+  } else {
+    base = candidatePool.filter((p) => p.category === activeCategory.value);
+  }
+
+  // promote selected items to top (in selection order), keep others' relative order
+  const origIndex = new Map(base.map((p, i) => [p.id, i]));
+  base.sort((a, b) => {
+    const aSel = selIndex.has(a.id);
+    const bSel = selIndex.has(b.id);
+    if (aSel && bSel) return selIndex.get(a.id) - selIndex.get(b.id);
+    if (aSel) return -1;
+    if (bSel) return 1;
+    return (origIndex.get(a.id) || 0) - (origIndex.get(b.id) || 0);
+  });
+
+  return base;
+});
 selectedIds.value = [];
 
 function selectionOrder(id) {
@@ -803,6 +945,7 @@ function recommendCourse() {
   ].filter(Boolean);
 
   selectedIds.value = picks.map((p) => p.id);
+  activeTheme.value = null;
   renderMap();
 
   if (typeof showLuna === "function") {
@@ -1646,6 +1789,35 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* Theme selector styles */
+.theme-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  align-items: center;
+}
+.theme-btn {
+  background: #eef2ff;
+  color: #243b6b;
+  border: 1px solid #cbd5ff;
+  padding: 8px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.theme-btn.active {
+  background: linear-gradient(90deg, #7c83ff, #3aa0ff);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 6px 22px rgba(58,160,255,0.18);
+}
+.theme-hint {
+  margin-top: 8px;
+  color: #475569;
+  font-size: 0.95rem;
+}
+
 .sim-layout {
   display: flex;
   gap: 20px;
