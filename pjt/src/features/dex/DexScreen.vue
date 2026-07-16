@@ -1,6 +1,5 @@
 <template>
   <section class="dex-screen">
-    <!-- 상단 헤더 -->
     <header class="dex-header">
       <div>
         <h2>도감</h2>
@@ -12,10 +11,9 @@
       </button>
     </header>
 
-    <!-- 카테고리 탭 -->
     <nav class="category-tabs" aria-label="도감 카테고리">
       <button
-        v-for="category in categories"
+        v-for="category in ['전체', ...categories]"
         :key="category"
         type="button"
         class="category-tab"
@@ -26,7 +24,6 @@
       </button>
     </nav>
 
-    <!-- 하단 필터 -->
     <div class="filter-bar" aria-label="도감 필터">
       <button
         v-for="item in filterButtons"
@@ -40,7 +37,6 @@
       </button>
     </div>
 
-    <!-- 도감 그리드 -->
     <div v-if="visiblePlaces.length > 0" class="dex-grid">
       <article
         v-for="place in visiblePlaces"
@@ -48,7 +44,6 @@
         class="dex-card"
         :class="{ discovered: isDiscovered(place.id), locked: !isDiscovered(place.id) }"
       >
-        <!-- 발견 카드 -->
         <template v-if="isDiscovered(place.id)">
           <div class="card-image">
             <img v-if="place.image" :src="place.image" :alt="place.name" loading="lazy" />
@@ -72,7 +67,6 @@
           </div>
         </template>
 
-        <!-- 미발견 카드 -->
         <template v-else>
           <div class="locked-mask">
             <div class="locked-icon">🔒</div>
@@ -83,7 +77,6 @@
       </article>
     </div>
 
-    <!-- 빈 상태 -->
     <div v-else class="empty-state">
       표시할 항목이 없습니다
     </div>
@@ -99,16 +92,14 @@ import { useGameState } from '../../game/useGameState.js'
 const { categories, byCategory } = usePlaces()
 const { state, discover } = useGameState()
 
-// 현재 카테고리와 필터
-const activeCategory = ref(categories[0] || '관광지')
+// 현재 카테고리를 '전체'로 기본 설정
+const activeCategory = ref('전체')
 const filter = ref('all')
 
-// 필터 버튼 정의
+// 필터 버튼에서 희귀, 전설 제거
 const filterButtons = [
   { label: '전체', value: 'all' },
   { label: '미발견', value: 'undiscovered' },
-  { label: '희귀', value: 'rare' },
-  { label: '전설', value: 'legend' },
 ]
 
 // 전체 카탈로그를 탭 순서대로 합친 목록
@@ -140,17 +131,18 @@ function starsFor(rarity) {
   return 2
 }
 
-// 현재 탭에 표시할 목록
+// 현재 탭에 표시할 목록 계산
 const visiblePlaces = computed(() => {
-  const baseList = byCategory(activeCategory.value)
+  // 선택된 카테고리가 '전체'일 경우 합쳐진 allPlaces를 사용, 아니면 해당 카테고리만 사용
+  const baseList = activeCategory.value === '전체' 
+    ? allPlaces.value 
+    : byCategory(activeCategory.value)
 
   return baseList.filter((place) => {
     const discovered = state.dex[place.id]
 
     if (filter.value === 'all') return true
     if (filter.value === 'undiscovered') return !discovered
-    if (filter.value === 'rare') return discovered && discovered.rarity === 'SR'
-    if (filter.value === 'legend') return discovered && discovered.rarity === 'SSR'
 
     return true
   })
@@ -158,7 +150,12 @@ const visiblePlaces = computed(() => {
 
 // 샘플 발견 버튼: 현재 카테고리에서 최대 5개 무작위 발견 처리
 function sampleDiscover() {
-  const candidates = byCategory(activeCategory.value).filter((place) => !isDiscovered(place.id))
+  // 샘플 발견 로직도 카테고리가 '전체'일 때를 처리하도록 수정
+  const baseList = activeCategory.value === '전체' 
+    ? allPlaces.value 
+    : byCategory(activeCategory.value)
+    
+  const candidates = baseList.filter((place) => !isDiscovered(place.id))
   if (candidates.length === 0) return
 
   const shuffled = [...candidates].sort(() => Math.random() - 0.5)
@@ -171,6 +168,7 @@ function sampleDiscover() {
 </script>
 
 <style scoped>
+/* 기존 스타일 유지 */
 .dex-screen {
   display: flex;
   flex-direction: column;
