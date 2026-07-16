@@ -441,7 +441,7 @@ import lodgingJson from "../data/구미_경북권_숙박.json";
 import shoppingJson from "../data/구미_경북권_쇼핑.json";
 
 // 💡 1. 게임 상태 함수를 제일 위에서 선언해야 아래 함수들에서 안전하게 쓸 수 있습니다.
-const { state, discover, addCoins, spendCoins, gainEnergy, useEnergy } = useGameState();
+const { state, discover, addCoins, spendCoins, gainEnergy, useEnergy, gainExp } = useGameState();
 
 const promptText = ref("");
 const currentIndex = ref(0);
@@ -948,13 +948,16 @@ function recommendCourse() {
   }
 }
 
-function startSimulation() {
+function startSimulation(cost, energy, exp) {
   if (selectedPlaces.value.length === 0) return;
   isSimulating.value = true;
   currentIndex.value = 0;
   currentPhase.value = "오전";
-  // 삭제됨: remainingBudget, happiness, fatigue 초기화 로직
-  simulationLog.value = [`여행 시뮬레이션 시작: ${selectedPlaces.value[0].name}`];
+  simulationLog.value = [
+    `여행 시작! 💰${cost.toLocaleString()}원, ⚡${energy} 소모`,
+    `🎉 여행 보상으로 EXP +${exp} 획득!`,
+    `첫 번째 목적지: ${selectedPlaces.value[0].name}`
+  ];
 }
 
 // manual step forward (existing)
@@ -968,12 +971,8 @@ function advanceSimulation() {
     return;
   }
 
-  applyStats({ e: -5, m: -currentPlaceItem.cost }); // 수동 스킵 시에도 에너지와 코인 소모
-  simulationLog.value = [
-    ...simulationLog.value,
-    `${currentPhase.value}: ${currentPlaceItem.name} 방문, ${currentPlaceItem.cost.toLocaleString()}원 사용`,
-    `남은 예산: ${remainingBudget.value.toLocaleString()}원`,
-  ];
+  // [수정됨] 스킵 시에도 이중 결제 안 되게 차감(applyStats) 로직 삭제
+  simulationLog.value.push(`${currentPhase.value}: ${currentPlaceItem.name} 일정 완료`);
 
   const nextPhaseMap = {
     오전: "점심",
@@ -987,10 +986,7 @@ function advanceSimulation() {
     currentIndex.value >= selectedPlaces.value.length - 1
   ) {
     currentPhase.value = "완료";
-    simulationLog.value = [
-      ...simulationLog.value,
-      "오늘의 여행이 종료되었습니다.",
-    ];
+    simulationLog.value.push("오늘의 여행이 종료되었습니다.");
     return;
   }
 
@@ -1574,10 +1570,7 @@ async function playRouteSequence() {
 
     // bookkeeping
     currentIndex.value = selectedPlaces.value.findIndex((p) => p.id === b.id);
-    applyStats({ e: -10, m: -(b.cost || 0) }); // 이동하느라 에너지 10 소모!
-    simulationLog.value.push(
-      `${b.name} 도착 — ${b.cost ? b.cost.toLocaleString() + "원" : "비용 없음"}`,
-    );
+    simulationLog.value.push(`${b.name} 도착! 구경을 시작합니다.`);
   }
 
   isPlaying.value = false;
@@ -1597,11 +1590,35 @@ async function playRouteSequence() {
 // UI control functions
 function togglePlay() {
   if (!isSimulating.value) {
-    startSimulation();
+    // --- [신규] 여행 시작 전 비용/에너지 검사 및 일괄 차감 ---
+    const cost = totalCost.value; // 전체 예상 코인
+    const requiredEnergy = selectedPlaces.value.length * 10; // 장소당 10 에너지 소모
+    const earnedExp = selectedPlaces.value.length * 50;      // 장소당 50 경험치 획득
+
+    // 1. 재화 검증 (부족하면 출발 불가)
+    if (state.coins < cost) {
+      alert(`코인이 부족합니다! (필요: ${cost.toLocaleString()}원, 보유: ${state.coins.toLocaleString()}원)`);
+      return;
+    }
+    if (state.energy < requiredEnergy) {
+      alert(`에너지가 부족합니다! (필요: ⚡${requiredEnergy}, 보유: ⚡${state.energy})`);
+      return;
+    }
+
+    // 2. 비용 차감 및 보상 지급
+    spendCoins(cost);
+    useEnergy(requiredEnergy);
+    gainExp(earnedExp);
+
+    // 3. UI 델타 애니메이션 (빨간 글씨, 파란 글씨 올라가는 효과)
+    statDelta.value = { e: -requiredEnergy, m: -cost, key: Date.now() };
+
+    // 4. 시뮬레이션 시작 함수에 로그 기록용 데이터 전달
+    startSimulation(cost, requiredEnergy, earnedExp);
   }
 
+  // 기존 재생/일시정지 로직
   if (!isPlaying.value) {
-    // resume or start play
     if (pauseResolveRef.v) {
       isPlaying.value = true;
       const resume = pauseResolveRef.v;
@@ -1611,7 +1628,6 @@ function togglePlay() {
       playRouteSequence();
     }
   } else {
-    // pause
     isPlaying.value = false;
   }
 }
