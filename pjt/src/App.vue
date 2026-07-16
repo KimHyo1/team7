@@ -6,9 +6,6 @@
         <h1>📍 Gumi LocalHub</h1>
         <p>AI 맞춤형 구미 여행 & 정보 공유</p>
       </div>
-      <div class="weather-widget">
-        <span>🌤️ 구미시 날씨: 맑음 25°C (예보 연동 예정)</span>
-      </div>
     </header>
 
     <!-- tabs -->
@@ -152,9 +149,9 @@
       @send-message="sendChatMessage"
     />
 
-    <button class="weather-page-floating" @click="showWeatherPage = true">
+    <!-- <button class="weather-page-floating" @click="showWeatherPage = true">
       여행 페이지
-    </button>
+    </button> -->
     <button
       class="weather-floating"
       @click="
