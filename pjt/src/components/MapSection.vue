@@ -1,21 +1,20 @@
 <template>
   <section class="tab-content">
-    <div class="ai-prompt-area">
-      <h3>당신의 여행 취향을 선택하세요</h3>
-      <div class="theme-group">
-        <button
-          v-for="(t, key) in THEMES"
-          :key="key"
-          class="theme-btn"
-          :class="{ active: activeTheme === key }"
-          @click="chooseTheme(key)"
-        >
-          {{ t.label }}
-        </button>
-      </div>
-      <p class="theme-hint" v-if="activeTheme">선택된 테마: {{ THEMES[activeTheme].label }}</p>
+    <!-- Replace existing .ai-prompt-area block with this -->
+  <div class="ai-prompt-area">
+    <h3>여행 취향을 선택하세요</h3>
+    <div class="theme-group">
+      <button
+        v-for="(t, key) in THEMES"
+        :key="key"
+        class="theme-btn"
+        :class="{ active: activeTheme === key }"
+        @click="chooseTheme(key)"
+      >
+        {{ t.label }}
+      </button>
     </div>
-
+  </div>
     <p v-if="loadError" class="status-text error">{{ loadError }}</p>
 
     <div class="sim-layout">
@@ -344,9 +343,6 @@
     <div class="picker-block">
       <div class="picker-head">
         <h3>오늘 어디로 떠날까요?</h3>
-        <button class="luna-rec-btn" @click="recommendCourse">
-          <span class="luna-rec-av">루</span> 루나가 코스 추천
-        </button>
       </div>
       <div class="picker-filter">
         <button
