@@ -26,26 +26,13 @@
 
   <!-- 시간별 예보(24시간) -->
   <div class="forecast-block" v-if="hourly.length">
-    <h4>24시간 예보</h4>
+    <h4>24시간 예보 (시간 단위)</h4>
     <div class="hourly-row">
-      <div v-for="h in hourly.slice(0,24)" :key="h.dt" class="hour-card">
+      <div v-for="h in sixHourForecast" :key="h.dt" class="hour-card">
         <div class="hour-time">{{ h.time }}</div>
         <img v-if="h.icon" :src="`https://openweathermap.org/img/wn/${h.icon}@2x.png`" alt="" />
         <div class="hour-temp">{{ Math.round(h.temp) }}°C</div>
         <div class="hour-pop">{{ Math.round((h.pop||0) * 100) }}%</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 7일 예보 -->
-  <div class="forecast-block" v-if="daily.length">
-    <h4>7일 예보</h4>
-    <div class="daily-grid">
-      <div v-for="d in daily" :key="d.dt" class="day-card">
-        <div class="day-date">{{ d.date }}</div>
-        <img v-if="d.icon" :src="`https://openweathermap.org/img/wn/${d.icon}@2x.png`" alt="" />
-        <div class="day-temp">{{ Math.round(d.temp.min) }}° / {{ Math.round(d.temp.max) }}°</div>
-        <div class="day-pop">강수 {{ Math.round((d.pop||0)*100) }}%</div>
       </div>
     </div>
   </div>
@@ -56,10 +43,10 @@
 
 <script setup>
 
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import WeatherCard from './WeatherCard.vue'
 import TravelScore from './TravelScore.vue'
-import { fetchGumiWeather, fetchGumiForecast } from '../services/weather'
+import { fetchGumiWeather, fetchGumiForecastSafe } from '../services/weather'
 import { calculateTravelScore } from '../utils/travelScore'
 
 const emit = defineEmits(['close'])
@@ -69,7 +56,27 @@ const error = ref('')
 const weather = ref(null)
 const scoreData = ref(null)
 const hourly = ref([])   // 추가
-const daily = ref([])    // 추가
+
+const sixHourForecast = computed(() => {
+  const src = hourly.value || []
+  if (!src.length) return []
+
+  const result = [src[0]]
+  let lastDt = src[0]?.dt || 0
+
+  for (let i = 1; i < src.length && result.length < 4; i += 1) {
+    const current = src[i]
+    if (!current?.dt) continue
+
+    // Keep entries spaced by at least 6 hours (21600 seconds)
+    if (current.dt - lastDt >= 21600) {
+      result.push(current)
+      lastDt = current.dt
+    }
+  }
+
+  return result
+})
 
 async function loadGumi() {
   error.value = ''
@@ -97,14 +104,12 @@ async function loadGumi() {
     // fetch hourly/daily forecast (One Call)
     try {
       console.log('[loadGumi] calling fetchGumiForecast()...')
-      const fc = await fetchGumiForecast()
+      const fc = await fetchGumiForecastSafe()
       console.log('[loadGumi] fetchGumiForecast returned:', fc)
       hourly.value = fc.hourly || []
-      daily.value = fc.daily || []
     } catch (e) {
       console.warn('fetchGumiForecast failed', e)
       hourly.value = []
-      daily.value = []
     }
   } catch (err) {
     console.error(err)
@@ -170,13 +175,14 @@ onMounted(() => {
 
 .refresh-label { font-size: 0.95rem; }
 .forecast-block { width:100%; margin-top:12px }
-.hourly-row { display:flex; gap:10px; overflow:auto; padding:8px 0 }
+.hourly-row { display:grid; grid-template-columns:repeat(4, minmax(84px, 1fr)); gap:10px; padding:8px 0 }
 .hour-card { min-width:84px; text-align:center; background:#fff; padding:8px; border-radius:10px; box-shadow:0 6px 18px rgba(12,38,63,0.06) }
 .hour-time { font-size:0.8rem; color:#64748b; margin-bottom:4px }
 .hour-temp { font-weight:700; margin-top:6px }
-.daily-grid { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px }
-.day-card { width:120px; text-align:center; background:#fff; padding:10px; border-radius:10px; box-shadow:0 6px 18px rgba(12,38,63,0.06) }
-.day-date { font-size:0.9rem; color:#475569; margin-bottom:6px }
 .main-cards { display:flex; gap:18px; flex-direction:column; min-width:280px }
 @media (min-width:900px) { .main-cards { flex-direction:column } }
+
+@media (max-width:640px) {
+  .hourly-row { grid-template-columns:repeat(2, minmax(84px, 1fr)); }
+}
 </style>

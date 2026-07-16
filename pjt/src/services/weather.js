@@ -127,6 +127,109 @@ export async function fetchGumiForecast(apiKey = DEFAULT_WEATHER_KEY) {
   };
 }
 
+/**
+ * Fallback forecast for free-tier keys using 3-hour forecast endpoint.
+ * Returns the same shape as fetchGumiForecast.
+ */
+export async function fetchGumiForecastFallback(apiKey = DEFAULT_WEATHER_KEY) {
+  if (!apiKey) throw new Error('API key required (set VITE_WEATHER_KEY or VITE_WEATHER_API_KEY)');
+
+  const url = `https://api.openweathermap.org/data/2.5/forecast?lat=${GUMI_LAT}&lon=${GUMI_LON}&units=metric&lang=kr&appid=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url);
+  const body = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    const msg = body.message || res.statusText || 'Forecast API error';
+    const err = new Error(msg);
+    err.status = res.status;
+    throw err;
+  }
+
+  const list = body.list || [];
+  const hourly = list.slice(0, 16).map((h) => ({
+    dt: h.dt,
+    time: new Date(h.dt * 1000).toLocaleString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
+    temp: h.main?.temp,
+    feels_like: h.main?.feels_like,
+    pop: h.pop ?? 0,
+    humidity: h.main?.humidity,
+    wind_speed: h.wind?.speed,
+    weather: h.weather?.[0]?.description || '',
+    icon: h.weather?.[0]?.icon || '',
+    raw: h
+  }));
+
+  const dayMap = new Map();
+  for (const item of list) {
+    const key = new Date(item.dt * 1000).toLocaleDateString('ko-KR');
+    if (!dayMap.has(key)) {
+      dayMap.set(key, {
+        dt: item.dt,
+        date: key,
+        min: Number.POSITIVE_INFINITY,
+        max: Number.NEGATIVE_INFINITY,
+        dayTempSum: 0,
+        dayTempCount: 0,
+        humiditySum: 0,
+        humidityCount: 0,
+        popMax: 0,
+        weather: item.weather?.[0]?.description || '',
+        icon: item.weather?.[0]?.icon || ''
+      });
+    }
+
+    const d = dayMap.get(key);
+    const t = item.main?.temp;
+    const hum = item.main?.humidity;
+    if (typeof t === 'number') {
+      d.min = Math.min(d.min, t);
+      d.max = Math.max(d.max, t);
+      d.dayTempSum += t;
+      d.dayTempCount += 1;
+    }
+    if (typeof hum === 'number') {
+      d.humiditySum += hum;
+      d.humidityCount += 1;
+    }
+    d.popMax = Math.max(d.popMax, item.pop ?? 0);
+  }
+
+  const daily = Array.from(dayMap.values()).slice(0, 8).map((d) => ({
+    dt: d.dt,
+    date: d.date,
+    temp: {
+      day: d.dayTempCount ? d.dayTempSum / d.dayTempCount : undefined,
+      min: Number.isFinite(d.min) ? d.min : undefined,
+      max: Number.isFinite(d.max) ? d.max : undefined,
+      night: undefined
+    },
+    pop: d.popMax,
+    humidity: d.humidityCount ? d.humiditySum / d.humidityCount : undefined,
+    weather: d.weather,
+    icon: d.icon,
+    raw: d
+  }));
+
+  return {
+    hourly,
+    daily,
+    timezone: body.city?.timezone,
+    raw: body
+  };
+}
+
+export async function fetchGumiForecastSafe(apiKey = DEFAULT_WEATHER_KEY) {
+  try {
+    return await fetchGumiForecast(apiKey);
+  } catch (err) {
+    // One Call 2.5 can fail for some free-tier keys. Fallback to /forecast.
+    if (err?.status === 401 || err?.status === 404) {
+      return fetchGumiForecastFallback(apiKey);
+    }
+    throw err;
+  }
+}
+
 // Convenience: fetch Gumi weather
 export async function fetchGumiWeather(apiKey = DEFAULT_WEATHER_KEY) {
   return fetchCurrentWeather("구미", apiKey);
@@ -141,4 +244,11 @@ export function getWeatherSummary(region = '구미') {
   }
 }
 
-export default { fetchCurrentWeather, fetchGumiWeather, fetchGumiForecast, getWeatherSummary }
+export default {
+  fetchCurrentWeather,
+  fetchGumiWeather,
+  fetchGumiForecast,
+  fetchGumiForecastFallback,
+  fetchGumiForecastSafe,
+  getWeatherSummary
+}

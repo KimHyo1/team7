@@ -408,14 +408,10 @@ async function loadWeather(location = weatherLocation.value) {
     weatherError.value = "해당 지역 정보를 찾을 수 없습니다.";
     return;
   }
-  const key = import.meta.env.VITE_WEATHER_API_KEY || import.meta.env.VITE_WEATHER_KEY;
-  if (!key) {
-    weatherError.value = "API 키가 설정되지 않았습니다.";
-    return;
-  }
   weatherLoading.value = true;
   try {
-    const data = await fetchCurrentWeather(location, key);
+    // 서비스에서 env 키(DEFAULT_WEATHER_KEY)를 사용하므로 여기서는 키를 직접 읽지 않습니다
+    const data = await fetchCurrentWeather(location);
     if (!data || !data.city) {
       weatherError.value = "해당 지역 정보를 찾을 수 없습니다.";
       return;

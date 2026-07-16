@@ -14,7 +14,6 @@
         {{ t.label }}
       </button>
     </div>
-    <p class="theme-hint">지역 검색은 비활성화되었습니다 — 날씨는 구미로 고정됩니다.</p>
   </div>
     <p v-if="loadError" class="status-text error">{{ loadError }}</p>
 
@@ -353,9 +352,6 @@
     <div class="picker-block">
       <div class="picker-head">
         <h3>오늘 어디로 떠날까요?</h3>
-        <button class="luna-rec-btn" @click="recommendCourse">
-          <span class="luna-rec-av">루</span> 루나가 코스 추천
-        </button>
       </div>
       <div class="picker-filter">
         <button

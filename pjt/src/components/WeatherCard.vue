@@ -38,30 +38,30 @@ const props = defineProps({
   },
 })
 
-const w = props.weather || {}
+const w = computed(() => props.weather || {})
 
 const safeTemp = computed(() =>
-  typeof w.temp === 'number' && Number.isFinite(w.temp) ? Math.round(w.temp) : null
+  typeof w.value.temp === 'number' && Number.isFinite(w.value.temp) ? Math.round(w.value.temp) : null
 )
 const safeFeels = computed(() =>
-  typeof w.feels_like === 'number' && Number.isFinite(w.feels_like) ? Math.round(w.feels_like) : null
+  typeof w.value.feels_like === 'number' && Number.isFinite(w.value.feels_like) ? Math.round(w.value.feels_like) : null
 )
 const safeHumidity = computed(() =>
-  typeof w.humidity === 'number' && Number.isFinite(w.humidity) ? w.humidity : null
+  typeof w.value.humidity === 'number' && Number.isFinite(w.value.humidity) ? w.value.humidity : null
 )
 const safeRain = computed(() => {
-  const r = w.rain ?? 0
+  const r = w.value.rain ?? 0
   return typeof r === 'number' && Number.isFinite(r) ? r : 0
 })
 
 const displayCity = computed(() => {
-  if (w.city && String(w.city).trim()) return `${w.city}${w.country ? ' (' + w.country + ')' : ''}`
-  if (w.raw?.name) return `${w.raw.name}${w.raw?.sys?.country ? ' (' + w.raw.sys.country + ')' : ''}`
+  if (w.value.city && String(w.value.city).trim()) return `${w.value.city}${w.value.country ? ' (' + w.value.country + ')' : ''}`
+  if (w.value.raw?.name) return `${w.value.raw.name}${w.value.raw?.sys?.country ? ' (' + w.value.raw.sys.country + ')' : ''}`
   return '알 수 없는 지역'
 })
 
 const displayDesc = computed(() =>
-  w.weather || w.raw?.weather?.[0]?.description || '정보 없음'
+  w.value.weather || w.value.raw?.weather?.[0]?.description || '정보 없음'
 )
 
 const hasData = computed(() => {
@@ -69,12 +69,12 @@ const hasData = computed(() => {
     safeTemp.value !== null ||
     safeFeels.value !== null ||
     safeHumidity.value !== null ||
-    (w.raw && (w.raw.name || w.raw.main))
+    (w.value.raw && (w.value.raw.name || w.value.raw.main))
   )
 })
 
 const iconUrl = computed(() =>
-  w.icon ? `https://openweathermap.org/img/wn/${w.icon}@2x.png` : (w.raw?.weather?.[0]?.icon ? `https://openweathermap.org/img/wn/${w.raw.weather[0].icon}@2x.png` : '')
+  w.value.icon ? `https://openweathermap.org/img/wn/${w.value.icon}@2x.png` : (w.value.raw?.weather?.[0]?.icon ? `https://openweathermap.org/img/wn/${w.value.raw.weather[0].icon}@2x.png` : '')
   
 )
 
