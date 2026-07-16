@@ -12,19 +12,33 @@
       </div>
     </div>
     <p class="detail-content">{{ post.content }}</p>
+
+    <section class="ai-summary">
+      <h4>✨ AI 요약</h4>
+      <p>{{ post.aiSummary || 'AI가 요약한 핵심 정보를 보여줍니다.' }}</p>
+    </section>
+
     <div class="detail-meta">
       <span>작성자 {{ post.author }}</span>
       <span>작성일 {{ post.createdAt }}</span>
       <span>조회 {{ post.views }}</span>
     </div>
-    <CommentSection :comments="post.comments || []" @add-comment="$emit('add-comment', $event)" />
+
+    <section class="ai-questions">
+      <h4>💡 AI 추천 질문</h4>
+      <div class="questions-list">
+        <button v-for="q in post.aiQuestions || ['주차 가능한가요?', '아이와 방문하기 좋은가요?', '방문 시간 추천해주세요.']" :key="q" class="soft-btn" @click="$emit('ask-question', q)">{{ q }}</button>
+      </div>
+    </section>
+
+    <CommentSection :comments="post.comments || []" @add-comment="$emit('add-comment', $event)" @ai-answer-request="$emit('ai-answer-request', $event)" @like-comment="$emit('like-comment', $event)" />
   </section>
 </template>
 
 <script setup>
 import CommentSection from './CommentSection.vue'
 defineProps({ post: { type: Object, required: true } })
-defineEmits(['edit', 'delete', 'like', 'add-comment'])
+defineEmits(['edit', 'delete', 'like', 'add-comment', 'ask-question'])
 </script>
 
 <style scoped>
@@ -36,4 +50,9 @@ h3 { margin: 0; color: #18344f; }
 .detail-meta { display: flex; flex-wrap: wrap; gap: 12px; color: #728395; font-size: 0.93rem; margin-bottom: 12px; }
 .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .soft-btn { border: 1px solid #dce7f4; background: #f7fbff; color: #36506b; border-radius: 999px; padding: 7px 10px; cursor: pointer; }
+.ai-summary { background:#f7fbff; border-radius:12px; padding:10px; border:1px solid #e6edf5; margin:8px 0 }
+.ai-summary h4{ margin:0 0 6px }
+.ai-questions { margin-bottom:12px }
+.questions-list { display:flex; gap:8px; flex-wrap:wrap }
+.questions-list .soft-btn{ background:#fff; }
 </style>

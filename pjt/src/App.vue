@@ -3,28 +3,19 @@
     <Header />
 
     <main class="main-layout">
-      <section class="community-panel">
-        <CommunityBoard
-          :posts="filteredPosts"
-          :categories="categories"
-          :current-category="currentCategory"
-          :search-query="searchQuery"
-          :sort-by="sortBy"
-          :popular-posts="popularPosts"
-          @select-post="selectPost"
-          @change-category="currentCategory = $event"
-          @update-search="searchQuery = $event"
-          @update-sort="sortBy = $event"
-          @open-form="openForm"
-          @edit-post="editPost"
-          @delete-post="deletePost"
-          @like-post="likePost"
-        />
-      </section>
+      <CommunityBoard
+        :posts="filteredPosts"
+        :categories="categories"
+        :current-category="currentCategory"
+        :search-query="searchQuery"
+        @open-form="openForm"
+        @select-post="selectPost"
+      />
+    </main>
 
-      <aside class="side-panel">
+    <div v-if="showForm" class="modal-backdrop">
+      <div class="modal">
         <PostForm
-          v-if="showForm"
           :form="form"
           :categories="categories"
           :editing="Boolean(editingId)"
@@ -32,22 +23,14 @@
           @submit="submitPost"
           @cancel="resetForm"
         />
+      </div>
+    </div>
 
-        <PostDetail
-          v-if="selectedPost"
-          :post="selectedPost"
-          @edit="editPost"
-          @delete="deletePost"
-          @like="likePost"
-          @add-comment="addComment"
-        />
-
-        <div v-else class="empty-state">
-          <h3>아직 선택된 게시글이 없습니다</h3>
-          <p>게시글 카드를 눌러 상세 내용을 확인해보세요.</p>
-        </div>
-      </aside>
-    </main>
+    <div v-if="selectedPost" class="modal-backdrop" @click.self="selectedPostId = null">
+      <div class="modal">
+        <PostDetail :post="selectedPost" @edit="editPost" @delete="deletePost" @like="likePost" @add-comment="addComment" />
+      </div>
+    </div>
 
     <ChatbotWidget
       :messages="chatMessages"
@@ -225,6 +208,9 @@ async function sendChatMessage() { const message = chatInput.value.trim(); if (!
   box-shadow: 0 16px 30px rgba(15, 23, 42, 0.15);
   overflow: hidden;
 }
+
+.modal-backdrop { position: fixed; inset: 0; background: rgba(10,15,30,0.35); display:flex; align-items:center; justify-content:center; z-index:2000 }
+.modal { width: 720px; max-width: 95%; }
 
 .chat-header {
   background: #0f766e;
