@@ -1,18 +1,32 @@
-export async function getLocalHubReply(message, context = {}) {
-  const prompt = (message || '').trim()
-  const lower = prompt.toLowerCase()
+export async function openaiChat(messages) {
+  const key = import.meta.env.VITE_OPENAI_API_KEY;
+  const model = import.meta.env.VITE_OPENAI_MODEL; 
+  
+  if (!key) throw new Error('VITE_OPENAI_API_KEY가 설정되지 않았습니다.');
+  if (!model) throw new Error('.env 파일에 VITE_OPENAI_MODEL이 설정되지 않았습니다.');
 
-  if (lower.includes('맛집')) {
-    return '구미 지역의 맛집 정보는 커뮤니티 게시글에서 먼저 확인해보세요. 익명으로 후기를 남기면 더 많은 사람들이 참고할 수 있어요.'
-  }
+  const body = {
+    model: model,
+    messages: messages,
+    max_completion_tokens: 3000 
+  };
 
-  if (lower.includes('후기')) {
-    return `현재 ${context.posts?.length || 0}개의 게시글과 ${context.categories?.length || 0}개의 카테고리를 기반으로 지역 정보를 정리해드릴 수 있어요.`
-  }
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify(body),
+  });
 
-  if (lower.includes('검색')) {
-    return '검색창에서 제목, 내용, 작성자 이름으로 원하는 게시글을 찾을 수 있어요.'
-  }
+  const text = await res.text();
+  if (!res.ok) throw new Error(`OpenAI API 오류 ${res.status}: ${text}`);
 
-  return 'LocalHub 챗봇입니다. 맛집, 여행 후기, 지역 정보에 대해 질문해보세요.'
+  let data;
+  try { data = JSON.parse(text); } catch (e) { throw new Error('OpenAI 파싱 실패'); }
+
+  console.log('[CHAT] OpenAI 응답 전체 데이터:', data);
+
+  const choice = data.choices?.[0] ?? null;
+  if (!choice) return '';
+
+  return choice.message?.content ?? '';
 }
