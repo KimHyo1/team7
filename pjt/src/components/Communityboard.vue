@@ -1,75 +1,79 @@
 <template>
-  <section class="board-card">
-    <div class="board-intro">
-      <div>
-        <h2>익명 커뮤니티</h2>
-        <p>지역 정보와 생생한 후기를 익명으로 나누는 공간입니다.</p>
-      </div>
-      <button class="primary-btn" @click="$emit('open-form')">글 작성</button>
+  <div class="community-wrap">
+    <div class="left">
+      <BoardList v-bind="props" v-on="$attrs" />
     </div>
-
-    <div class="toolbar">
-      <div class="category-row">
-        <button v-for="category in categories" :key="category" class="chip" :class="{ active: currentCategory === category }" @click="$emit('change-category', category)">
-          {{ category }}
-        </button>
-      </div>
-      <div class="toolbar-controls">
-        <input :value="searchQuery" type="text" class="search-input" placeholder="게시글을 검색하세요" @input="$emit('update-search', $event.target.value)" />
-        <select :value="sortBy" class="sort-select" @change="$emit('update-sort', $event.target.value)">
-          <option value="latest">최신순</option>
-          <option value="popular">인기순</option>
-          <option value="views">조회순</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="main-grid">
-      <div class="post-list">
-        <div v-if="posts.length" class="post-list-inner">
-          <PostCard v-for="post in posts" :key="post.id" :post="post" @view="$emit('select-post', post)" @edit="$emit('edit-post', post)" @delete="$emit('delete-post', post)" @like="$emit('like-post', post)" />
-        </div>
-        <div v-else class="empty-card">검색 조건에 맞는 게시글이 없습니다.</div>
-      </div>
-      <aside class="sidebar-card">
-        <h3>인기 게시글</h3>
-        <ul>
-          <li v-for="post in popularPosts" :key="post.id" class="popular-item">
-            <button type="button" @click="$emit('select-post', post)">
-              <strong>{{ post.title }}</strong>
-              <span>{{ post.likes }} 좋아요</span>
-            </button>
+    <aside class="right">
+      <section class="best">
+        <h4>🔥 베스트 글 TOP5</h4>
+        <ol>
+          <li v-for="(p, idx) in top5" :key="p.id" @click="$emit('select-post', p)">
+            <div class="rank-wrap">
+              <span class="medal">{{ idx===0? '🥇' : idx===1? '🥈' : idx===2? '🥉' : idx+1 }}</span>
+            </div>
+            <div class="thumb-mini">
+              <img :src="p.thumbnail || 'https://via.placeholder.com/120x80?text=No'" :alt="p.title || 'thumb'" />
+            </div>
+            <div class="info">
+              <div class="title">{{ p.title }}</div>
+              <div class="meta">❤️ {{ p.likes || 0 }} · 💬 {{ (p.comments && p.comments.length) || 0 }}</div>
+            </div>
           </li>
-        </ul>
-      </aside>
-    </div>
-  </section>
+        </ol>
+      </section>
+      
+      <section class="region-info">
+        <h4>📍 구미 지역 정보</h4>
+        <div class="card region-card">
+          <div class="weather">
+            <div class="w-title">🌤 오늘 날씨</div>
+            <div class="w-desc">맑음</div>
+            <div class="w-temp">27°C</div>
+          </div>
+        </div>
+        <div class="card region-card">
+          <div class="p-title">🏞 인기 장소</div>
+          <ul class="places-list">
+            <li>금오산</li>
+            <li>동락공원</li>
+            <li>낙동강 변</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="write-card card">
+        <h4>✍️ 지역 이야기를 공유해보세요</h4>
+        <p>구미 주민들의 정보를 나누고 의견을 얻어보세요.</p>
+        <button class="submit-btn" @click="$emit('open-form')">글 작성하기</button>
+      </section>
+    </aside>
+  </div>
 </template>
 
 <script setup>
-import PostCard from './PostCard.vue'
-defineProps({ posts: { type: Array, required: true }, categories: { type: Array, required: true }, currentCategory: { type: String, required: true }, searchQuery: { type: String, default: '' }, sortBy: { type: String, default: 'latest' }, popularPosts: { type: Array, required: true } })
-defineEmits(['select-post', 'change-category', 'update-search', 'update-sort', 'open-form', 'edit-post', 'delete-post', 'like-post'])
+import { computed } from 'vue'
+import BoardList from '../features/community/BoardList.vue'
+const props = defineProps({ posts: Array, categories: Array, currentCategory: String, searchQuery: String })
+const source = computed(() => (props.posts && props.posts.length) ? props.posts : [])
+const top5 = computed(() => source.value.slice().sort((a,b)=> (b.likes||0) - (a.likes||0)).slice(0,5))
 </script>
 
 <style scoped>
-.board-card { background: #fff; border-radius: 24px; padding: 24px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06); border: 1px solid #e6edf5; }
-.board-intro, .toolbar, .toolbar-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.board-intro { margin-bottom: 16px; }
-.board-intro h2 { margin: 0 0 6px; color: #1e3a5f; }
-.board-intro p { margin: 0; color: #6b7d92; }
-.primary-btn { border: none; border-radius: 999px; padding: 10px 16px; background: linear-gradient(120deg, #2c7be5, #2bbd7f); color: white; font-weight: 700; cursor: pointer; }
-.toolbar { flex-wrap: wrap; margin-bottom: 18px; }
-.category-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { border: 1px solid #dce7f4; background: #f7fbff; color: #43607c; padding: 8px 12px; border-radius: 999px; cursor: pointer; }
-.chip.active { background: #2c7be5; color: white; border-color: #2c7be5; }
-.toolbar-controls { flex-wrap: wrap; }
-.search-input, .sort-select { border: 1px solid #dce7f4; border-radius: 10px; padding: 10px 12px; min-width: 180px; }
-.main-grid { display: grid; grid-template-columns: 1.6fr 0.8fr; gap: 16px; }
-.post-list-inner { display: flex; flex-direction: column; gap: 12px; }
-.sidebar-card, .empty-card { background: #f8fbff; border: 1px solid #e4edf7; border-radius: 16px; padding: 16px; }
-.sidebar-card h3 { margin-top: 0; }
-.sidebar-card ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.popular-item button { width: 100%; border: none; background: white; border-radius: 12px; padding: 10px 12px; text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
-@media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+.community-wrap { display:flex; gap:16px; }
+.left { flex: 7 }
+.right { flex: 3 }
+.best { background:#fff; border-radius:12px; padding:12px; border:1px solid #e6edf5 }
+.best h4 { margin:0 0 8px }
+.best ol { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:10px }
+.best li { display:flex; gap:10px; align-items:center; cursor:pointer; padding:8px; border-radius:10px }
+.best .rank-wrap { width:36px; display:flex; align-items:center; justify-content:center }
+.best .medal { font-size:1.05rem }
+.thumb-mini { width:84px; height:56px; border-radius:8px; flex-shrink:0; overflow:hidden }
+.thumb-mini img{ width:100%; height:100%; object-fit:cover; display:block }
+.best .title { font-weight:700; color:#18344f; margin-bottom:4px }
+.best .meta { color:#7d8da2; font-size:0.85rem }
+.card { background:#fff; border-radius:12px; padding:12px; border:1px solid #e6edf5; box-shadow: 0 8px 18px rgba(15,23,42,0.04); margin-bottom:10px }
+.region-card { padding:10px }
+.places-list { margin:0; padding-left:16px }
+@media (max-width:900px){ .community-wrap{flex-direction:column} .right{order:2} }
 </style>
