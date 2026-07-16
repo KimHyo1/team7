@@ -1,21 +1,21 @@
 <template>
   <section class="tab-content">
-    <div class="ai-prompt-area">
-      <h3>당신의 여행 취향을 선택하세요</h3>
-      <div class="theme-group">
-        <button
-          v-for="(t, key) in THEMES"
-          :key="key"
-          class="theme-btn"
-          :class="{ active: activeTheme === key }"
-          @click="chooseTheme(key)"
-        >
-          {{ t.label }}
-        </button>
-      </div>
-      <p class="theme-hint" v-if="activeTheme">선택된 테마: {{ THEMES[activeTheme].label }}</p>
+    <!-- Replace existing .ai-prompt-area block with this -->
+  <div class="ai-prompt-area">
+    <h3>여행 취향을 선택하세요</h3>
+    <div class="theme-group">
+      <button
+        v-for="(t, key) in THEMES"
+        :key="key"
+        class="theme-btn"
+        :class="{ active: activeTheme === key }"
+        @click="chooseTheme(key)"
+      >
+        {{ t.label }}
+      </button>
     </div>
-
+    <p class="theme-hint">지역 검색은 비활성화되었습니다 — 날씨는 구미로 고정됩니다.</p>
+  </div>
     <p v-if="loadError" class="status-text error">{{ loadError }}</p>
 
     <div class="sim-layout">

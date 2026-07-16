@@ -152,15 +152,6 @@
     <!-- <button class="weather-page-floating" @click="showWeatherPage = true">
       여행 페이지
     </button> -->
-    <button
-      class="weather-floating"
-      @click="
-        weatherOpen = !weatherOpen;
-        if (weatherOpen) loadWeather();
-      "
-    >
-      날씨
-    </button>
   </div>
 </template>
 
@@ -417,7 +408,7 @@ async function loadWeather(location = weatherLocation.value) {
     weatherError.value = "해당 지역 정보를 찾을 수 없습니다.";
     return;
   }
-  const key = import.meta.env.VITE_WEATHER_API_KEY;
+  const key = import.meta.env.VITE_WEATHER_API_KEY || import.meta.env.VITE_WEATHER_KEY;
   if (!key) {
     weatherError.value = "API 키가 설정되지 않았습니다.";
     return;
