@@ -1,3 +1,4 @@
+.card { background:#fff; border-radius:12px; padding:12px; border:1px solid #e6edf5; box-shadow: 0 8px 18px rgba(15,23,42,0.04); margin-bottom:10px }
 <template>
   <div class="app-shell">
     <!-- master header -->
@@ -86,7 +87,7 @@
     </div>
 
     <!-- 상세 팝업 제거: 카드 클릭 시 모달로 뜨지 않도록 변경 -->
-    <aside>
+    <aside class="side-panel">
         <PostDetail
           v-if="selectedPost"
           :post="selectedPost"
@@ -101,6 +102,50 @@
           <h3>아직 선택된 게시글이 없습니다</h3>
           <p>게시글 카드를 눌러 상세 내용을 확인해보세요.</p>
         </div>
+
+        <!-- Best & Region info moved here so they appear under AI 추천 -->
+        <section class="best" v-if="popularPosts && popularPosts.length">
+          <h4>🔥 베스트 글 TOP5</h4>
+          <ol>
+            <li v-for="(p, idx) in popularPosts" :key="p.id" @click="selectPost(p)">
+              <div class="rank-wrap">
+                <span class="medal">{{ idx===0? '🥇' : idx===1? '🥈' : idx===2? '🥉' : idx+1 }}</span>
+              </div>
+              <div class="thumb-mini">
+                <img :src="p.thumbnail || '/assets/community/local.svg'" :alt="p.title || 'thumb'" />
+              </div>
+              <div class="info">
+                <div class="title">{{ p.title }}</div>
+                <div class="meta">❤️ {{ p.likes || 0 }} · 💬 {{ (p.comments && p.comments.length) || 0 }}</div>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="region-info">
+          <h4>📍 구미 지역 정보</h4>
+          <div class="card region-card">
+            <div class="weather">
+              <div class="w-title">🌤 오늘 날씨</div>
+              <div class="w-desc">맑음</div>
+              <div class="w-temp">27°C</div>
+            </div>
+          </div>
+          <div class="card region-card">
+            <div class="p-title">🏞 인기 장소</div>
+            <ul class="places-list">
+              <li>금오산</li>
+              <li>동락공원</li>
+              <li>낙동강 변</li>
+            </ul>
+          </div>
+        </section>
+        
+        <section class="write-card card">
+          <h4>✍️ 지역 이야기를 공유해보세요</h4>
+          <p>구미 주민들의 정보를 나누고 의견을 얻어보세요.</p>
+          <button class="submit-btn" @click="openForm">글 작성하기</button>
+        </section>
       </aside>
     </main>
     <main
@@ -236,6 +281,7 @@ const form = ref({
 });
 const boardPosts = ref([]);
 const selectedPostId = ref(null);
+const selectedPostOverride = ref(null);
 const chatOpen = ref(false);
 const chatInput = ref("");
 const chatMessages = ref([
@@ -270,7 +316,7 @@ onMounted(async () => {
 
 const selectedPost = computed(
   () =>
-    boardPosts.value.find((post) => post.id === selectedPostId.value) || null,
+    boardPosts.value.find((post) => post.id === selectedPostId.value) || selectedPostOverride.value || null,
 );
 const popularPosts = computed(() =>
   [...boardPosts.value]
@@ -380,6 +426,12 @@ function computeAiScore(post) {
 }
 
 function selectPost(post) {
+  const exists = boardPosts.value.find((p) => p.id === post.id);
+  if (!exists) {
+    selectedPostOverride.value = post;
+  } else {
+    selectedPostOverride.value = null;
+  }
   selectedPostId.value = post.id;
   viewPost(post);
 }
@@ -597,20 +649,29 @@ async function sendChatMessage() {
 
 .main-layout {
   display: grid;
-  grid-template-columns: 1.4fr 0.8fr;
-  gap: 20px;
+  grid-template-columns: 3fr 1fr;
+  gap: 12px;
   align-items: start;
-  max-width: 1280px;
-  margin: 20px auto;
-  padding: 0 20px 40px;
+  max-width: 1600px;
+  margin: 12px auto;
+  padding: 0 12px 24px;
   box-sizing: border-box;
+}
+.main-layout > aside,
+.main-layout > .side-panel {
+  align-self: start;
+  margin-top: 0;
 }
 .community-panel,
 .side-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 8px;
+  padding-top: 0;
 }
+
+/* ensure left community column aligns to top of grid and has no extra top margin */
+.community-panel { align-self: start; margin-top: 0; }
 
 .empty-state {
   background: #fff;
@@ -684,6 +745,34 @@ async function sendChatMessage() {
   box-shadow: 0 16px 30px rgba(15, 23, 42, 0.15);
   overflow: hidden;
 }
+
+/* styles for best & region-info moved from CommunityBoard */
+.best { background:#fff; border-radius:12px; padding:12px; border:1px solid #e6edf5; margin-top:12px }
+.best h4 { margin:0 0 8px }
+.best ol { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:10px }
+.best li { display:flex; gap:10px; align-items:center; cursor:pointer; padding:8px; border-radius:10px }
+.best .rank-wrap { width:36px; display:flex; align-items:center; justify-content:center }
+.best .medal { font-size:1.05rem }
+.thumb-mini { width:84px; height:56px; border-radius:8px; flex-shrink:0; overflow:hidden }
+.thumb-mini img{ width:100%; height:100%; object-fit:cover; display:block }
+.best .title { font-weight:700; color:#18344f; margin-bottom:4px }
+.best .meta { color:#7d8da2; font-size:0.85rem }
+.region-card { padding:10px }
+.places-list { margin:0; padding-left:16px }
+
+/* ensure region-info uses card styling for readability */
+.region-info { display:flex; flex-direction:column; gap:8px; margin-top:12px }
+.region-info .card { background:#fff; border-radius:12px; padding:12px; border:1px solid #e6edf5; box-shadow: 0 8px 18px rgba(15,23,42,0.04) }
+
+/* write-card: 명확한 흰색 박스 스타일로 가독성 향상 */
+.write-card { background:#fff; border-radius:12px; padding:12px; border:1px solid #e6edf5; box-shadow: 0 8px 18px rgba(15,23,42,0.04); margin-top:12px }
+.write-card h4 { margin:0 0 8px }
+.write-card p { margin:0 0 8px; color:#516274 }
+.write-card .submit-btn { width:100%; padding:10px; border-radius:8px }
+
+/* Ensure all direct children of the right side-panel align and fill width consistently */
+.side-panel > * { width: 100%; box-sizing: border-box; margin: 0 0 12px 0 }
+.side-panel .detail-card { margin: 0 0 12px 0 }
 
 .modal-backdrop { position: fixed; inset: 0; background: rgba(10,15,30,0.35); display:flex; align-items:center; justify-content:center; z-index:2000 }
 .modal { width: 720px; max-width: 95%; }

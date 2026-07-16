@@ -179,7 +179,16 @@ const filteredPosts = computed(()=>{
 .cat-btn.active { background:#2c7be5; color:white; border-color:transparent; font-weight:700 }
 .layout { display:flex; gap:16px }
 .list-area { flex:1 }
-.cards { display:grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap:16px }
+  /* show posts vertically: one card per row, full width */
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .cards > * {
+    width: 100%;
+    box-sizing: border-box;
+  }
 @media (max-width: 900px){ .cards { grid-template-columns: 1fr } }
 @media (max-width: 900px){ .layout{flex-direction:column} .list-area{flex:1} }
 </style>
